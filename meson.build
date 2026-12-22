@@ -50,8 +50,11 @@ endif
 
 # Not installed as the active file: its presence is what enables the unit.
 install_data('data/dtfixup.conf.example', install_dir : paths.get('docdir'))
-install_data('docs/hx27xx.md', 'docs/ipaq-asset.md',
+install_data('README.md', 'NEWS.md', install_dir : paths.get('docdir'))
+install_data('docs/adding-a-backend.md', 'docs/hx27xx.md', 'docs/ipaq-asset.md',
   install_dir : paths.get('docdir') / 'docs')
+configure_file(input : 'man/dtfixup.8.in', output : 'dtfixup.8',
+  configuration : paths, install_dir : get_option('prefix') / get_option('mandir') / 'man8')
 
 if get_option('tests')
   subdir('tests')

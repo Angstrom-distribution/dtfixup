@@ -1,0 +1,62 @@
+# dtfixup
+
+Fits a device tree to the handheld it runs on. Units of one model can differ in processor grade, memory or fitted parts, and the factory recorded the differences in a block in flash. dtfixup reads that block, prints its fields, installs the matching DTB in the boot directory with the values edited in, and points `boot.cfg` at it.
+
+| Backend | Boards | Block | What it sets |
+|---|---|---|---|
+| `hx27xx` | HP iPAQ hx2750, hx2755, hx2790, hx2790b | hw-config, see [docs/hx27xx.md](docs/hx27xx.md) | model, serial number, RAM size, CPU grade and operating points, fitted parts, latch strobe, panel |
+| `h3900` | HP/Compaq iPAQ h39xx | asset record, see [docs/ipaq-asset.md](docs/ipaq-asset.md) | serial number, RAM size, Bluetooth, second flash bank |
+| `h3800` | Compaq iPAQ h38xx | asset record | serial number, RAM size, Bluetooth |
+| `h2200` | HP iPAQ h22xx | asset record | serial number |
+
+The program has not run on a device yet, and no device tree it edited has been booted. The pages of the backends list what else is unverified.
+
+## Use
+
+    dtfixup                                 # dry run: prints the fields and the edits
+    dtfixup --apply --label "Linux SD"      # writes <boot-dir>/<dtb> and <boot-dir>/boot.cfg
+
+The running device tree selects the backend; `--backend` forces one. The unmodified DTBs of the kernel build are expected in `/boot/dtb-src`; `--dtb-dir` names another place. `man dtfixup` describes all options.
+
+The last line of the output is `DTFIXUP: OK backend=... variant=... dtb=... mode=... dtb_changed=... cfg_stanzas_changed=... notes=...`, or `DTFIXUP: FAILURE <reason>` with exit status 1. `notes` counts the values worth a look.
+
+- All checks and edits are done in memory before the first write.
+- A file that changes is first copied to `<name>.bak-<UTC time>`. A second run changes nothing.
+- `--apply` changes only the entry named by `--label`, so the other entries stay as a way back.
+- Flash is only read.
+
+### boot.cfg
+
+`boot.cfg` is read as kexecboot reads it: `LABEL` starts a stanza, the case of a key does not matter, white space around keys and values is dropped, a key without a value is ignored and the last `DTB` wins. This follows kexecboot commit 5a5e04be.
+
+That kexecboot reads only `/boot/boot.cfg` on each partition and takes the paths in it from the root of the partition, so dtfixup always writes `DTB=/boot/<dtb>`. It refuses a `--boot-dir` that is not named `boot` or is a mount point. When the boot partition itself is mounted at `/boot`, use `--boot-dir /boot/boot`.
+
+A kernel with an appended DTB and a kexecboot built with `--disable-bootcfg` ignore the `DTB` line.
+
+## At boot
+
+`dtfixup.service` runs `dtfixup --apply` once per boot, after the boot file system is mounted and udev has settled. It does nothing until `/etc/dtfixup.conf` exists. Check a dry run by hand, then:
+
+    cp /usr/share/doc/dtfixup/dtfixup.conf.example /etc/dtfixup.conf    # and set LABEL
+    systemctl enable dtfixup.service
+
+The unit runs in a sandbox that can write below `/boot` only. The manual page says what a `--boot-dir` elsewhere needs. It has no capabilities, so the boot files have to belong to root.
+
+## Build and test
+
+    meson setup build && meson compile -C build && meson test -C build
+
+libfdt comes from the system, or from the copy in `subprojects/libfdt` when there is none. The tests need `dtc`. They use small device trees and made-up blocks from `tests/`. Each case compares the whole installed tree with its base, so an extra change fails too.
+
+| Option | Meaning |
+|---|---|
+| `-Dtests=false` | build the program only, for example when cross-compiling |
+| `-Dkernel_dir=DIR` | also run the tests on the device trees of this kernel tree |
+| `-Dsystemd=disabled` | do not install the unit |
+| `-Dsystemdsystemunitdir=DIR` | where the unit goes; the default comes from systemd's pkg-config file |
+
+[docs/adding-a-backend.md](docs/adding-a-backend.md) explains how to support another board.
+
+## License
+
+GPL-2.0-only, see [LICENSE](LICENSE). The files in `subprojects/libfdt` are GPL-2.0-or-later or BSD-2-Clause, at your choice.

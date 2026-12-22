@@ -1,0 +1,151 @@
+.\" SPDX-License-Identifier: GPL-2.0-only
+.TH DTFIXUP 8 "" "dtfixup @version@" "System Administration"
+.SH NAME
+dtfixup \- fit the device tree to the handheld it runs on
+.SH SYNOPSIS
+.B dtfixup
+.RI [ options ]
+.br
+.B dtfixup \-\-apply \-\-label
+.I LABEL
+.RI [ options ]
+.SH DESCRIPTION
+Units of one handheld model can differ in processor grade, memory or fitted
+parts, and the factory recorded the differences in a block in flash.
+.B dtfixup
+reads that block, prints its fields, installs the matching device tree in the
+boot directory with the values of the block edited in, and points an entry of
+.I boot.cfg
+at it.
+.PP
+Without
+.B \-\-apply
+it writes nothing. All checks and edits are done in memory before the first
+write. A file that changes is first copied to
+.IR name .bak- time .
+A second run changes nothing.
+.PP
+Only systems that boot through kexecboot with a
+.I boot.cfg
+are supported. A kernel with an appended device tree ignores the result.
+.SH OPTIONS
+.TP
+.B \-\-apply
+Write the device tree and
+.IR boot.cfg .
+.TP
+.BI \-\-label " LABEL"
+The
+.I boot.cfg
+entry to change. Required with
+.BR \-\-apply ,
+so that the other entries stay as a way back.
+.TP
+.BI \-\-backend " NAME"
+The board family:
+.BR hx27xx ,
+.BR h2200 ,
+.B h3800
+or
+.BR h3900 .
+The default is chosen by the root
+.B compatible
+property of the running device tree. The block and the device tree are checked in
+either case.
+.TP
+.BI \-\-mtd " FILE"
+Read the block from this device or file instead of the MTD partition the backend
+knows.
+.TP
+.BI \-\-offset " BYTES"
+Where the block starts in the
+.B \-\-mtd
+file; 0x marks a hexadecimal number. The default is 0.
+.TP
+.BI \-\-boot\-dir " DIR"
+The only directory that is written: the
+.I boot
+directory of the partition that kexecboot reads. The default is
+.IR /boot .
+When that partition is itself mounted at
+.IR /boot ,
+use
+.IR /boot/boot .
+.TP
+.BI \-\-dtb\-dir " DIR"
+Unmodified device trees from the kernel build, only read. The default is
+.IR /boot/dtb\-src .
+.TP
+.BI \-\-dt\-dir " DIR"
+The running device tree. The default is
+.IR /proc/device\-tree .
+.TP
+.BR \-\-help ", " \-\-version
+Print the usage or the version.
+.SS Options of the hx27xx backend
+.TP
+.BI \-\-straps " WORD"
+The board strap word in hexadecimal, as the vendor loader samples it (GPLR1 bits
+31 to 26). It settles the panel type and is compared with the block.
+.TP
+.B \-\-allow\-gpio53\-strobe
+Accept a block that puts the latch strobe on GPIO53. If that is wrong, the panel
+and the card slots lose power.
+.SH EXIT STATUS
+0 on success and 1 on failure. The last line of the output is
+.PP
+.nf
+DTFIXUP: OK backend=... variant=... dtb=... mode=... dtb_changed=...
+	cfg_stanzas_changed=... notes=...
+DTFIXUP: FAILURE reason
+.fi
+.PP
+Each is a single line.
+.B notes
+counts the values that are worth a look.
+.SH RUNNING AT BOOT
+.B dtfixup.service
+runs
+.B dtfixup \-\-apply
+once per boot. It does nothing until
+.I @sysconfdir@/dtfixup.conf
+exists. The new device tree takes effect at the next boot. Check a dry run by
+hand, then copy the example file and set the label:
+.PP
+.nf
+cp @docdir@/dtfixup.conf.example @sysconfdir@/dtfixup.conf
+systemctl enable dtfixup.service
+.fi
+.PP
+The unit can write below
+.I /boot
+only. For another
+.B \-\-boot\-dir
+add a drop-in with
+.B systemctl edit dtfixup.service
+that sets
+.B RequiresMountsFor=
+and
+.BR ReadWritePaths= .
+.SH FILES
+.TP
+.I @sysconfdir@/dtfixup.conf
+Read by the unit, not by the program.
+.B LABEL
+names the
+.I boot.cfg
+entry and
+.B OPTIONS
+holds further options, split at spaces.
+.TP
+.I @docdir@
+The example file and the field tables of the blocks.
+.SH EXAMPLES
+.nf
+dtfixup
+dtfixup \-\-apply \-\-label "Linux SD"
+dtfixup \-\-backend h3900 \-\-mtd /dev/mtd3 \-\-offset 0x30000
+.fi
+.SH SEE ALSO
+.BR kexec (8),
+.BR systemctl (1)
