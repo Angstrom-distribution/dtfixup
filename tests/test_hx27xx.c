@@ -78,6 +78,15 @@ static void want_panel(int mqsr)
 #define SERIAL "/:serial-number"
 #define PRODUCT "/:hp,product-number"
 
+/* A base tree that describes the sensor gets it switched by the block. */
+static void compare_unit(int n, const unsigned char *block)
+{
+	load(base_dtb(n), base, DTBMAX);
+	if (fdt_path_offset(base, "/soc/spi@41900000/fingerprint@0") >= 0)
+		want_str("/soc/spi@41900000:status", block[0x0c] ? "okay" : "disabled");
+	compare(n);
+}
+
 static void test_run(void)
 {
 	static const char serial[] = "SYNTHETIC1";
@@ -101,10 +110,10 @@ static void test_run(void)
 	want_str(SERIAL, serial);
 	want_str(PRODUCT, "XX000X#ABU");
 	want_str(SOCKET, "okay");
-	compare(3);
+	compare_unit(3, full);
 	check_rating(624, 1550355);
 	TCHECK(entries() == 3);
-	sh("test $(grep -c '^DTB=/boot/pxa270-hp-ipaq-hx2790b.dtb$' '%s/boot.cfg') = 1", boot);
+	sh("test $(grep -c '^DTB=/boot/dtfixup/pxa270-hp-ipaq-hx2790b.dtb$' '%s/boot.cfg') = 1", boot);
 	sh("grep -q '^DTB=/old.dtb$' '%s/boot.cfg'", boot);
 	sh("cmp '%s'/boot.cfg.bak-* '%s'", boot, cfg_fixture);
 	sh("cmp '%s' '%s/pxa270-hp-ipaq-hx2790b.dtb'", base_dtb(3), src);
@@ -120,6 +129,7 @@ static void test_run(void)
 	cur = "synthetic hx2790b, its own straps";
 	TCHECK(run("--apply --straps c4000000") == 0 && strstr(out, "dtb_changed=0"));
 
+	/* As installed: the kernel's DTBs are in the boot directory itself. */
 	use("synthetic hx2790b, source is the boot directory", full);
 	sh("cp '%s'/*.dtb '%s'", src, boot);
 	n = entries();
@@ -128,11 +138,24 @@ static void test_run(void)
 
 		snprintf(args, sizeof(args), "--apply --dtb-dir '%s'", boot);
 		TCHECK(run(args) == 0 && strstr(out, "dtb_changed=1"));
-		compare(3);
+		compare_unit(3, full);
+		/* dtfixup/ and the boot.cfg backup; the source is untouched */
 		TCHECK(entries() == n + 2);
-		sh("cmp '%s'/pxa270-hp-ipaq-hx2790b.dtb.bak-* '%s'", boot, base_dtb(3));
+		sh("cmp '%s' '%s/pxa270-hp-ipaq-hx2790b.dtb'", base_dtb(3), boot);
 		TCHECK(run(args) == 0 && strstr(out, "dtb_changed=0 cfg_stanzas_changed=0"));
 		TCHECK(entries() == n + 2);
+	}
+
+	use("synthetic hx2790b, output directory refused", full);
+	{
+		char args[400];
+
+		sh("mkdir '%s/dtfixup' && cp '%s'/*.dtb '%s/dtfixup'", boot, src, boot);
+		snprintf(args, sizeof(args), "--apply --dtb-dir '%s/dtfixup'", boot);
+		TCHECK(run(args) == 1 && strstr(out, "also --dtb-dir"));
+		sh("rm -r '%s/dtfixup' && ln -s '%s' '%s/dtfixup'", boot, src, boot);
+		TCHECK(run("--apply") == 1 && strstr(out, "not a directory"));
+		sh("cmp '%s/boot.cfg' '%s'", boot, cfg_fixture);
 	}
 
 	use("synthetic hx2790b, one label", full);
@@ -205,7 +228,7 @@ static void test_synthetic(void)
 			want_str("/flash@8000000:status", "okay");
 			if (g == 1)
 				want_u32("/opp-table-hx27xx/opp-416000000:opp-supported-hw", 0xd);
-			compare((int)m);
+			compare_unit((int)m, blk);
 			check_rating(mhz[g], uv[g]);
 			TCHECK(run("--apply") == 0 && strstr(out, "dtb_changed=0"));
 		}
@@ -241,7 +264,7 @@ static void test_synthetic(void)
 		cs[1] = cpu_to_fdt32(53);
 		want_bytes("/spi:cs-gpios", cs, sizeof(cs));
 	}
-	compare(0);
+	compare_unit(0, blk);
 
 	/* each flag moves its own node and no other */
 	for (i = 0; i < 5; i++) {
@@ -264,7 +287,7 @@ static void test_synthetic(void)
 			want_str(key[i], "disabled");
 		else
 			want_bytes(key[i], "", 0);
-		compare(3);
+		compare_unit(3, blk);
 	}
 
 	/* undefined flag values leave their nodes alone */
@@ -284,7 +307,7 @@ static void test_synthetic(void)
 	want_str("/:model", "HP iPAQ hx2795b");
 	want_u32(GRADE, 2);
 	want_str(SOCKET, "okay");
-	compare(3);
+	compare_unit(3, blk);
 
 	/* panel */
 	synthetic(blk, BLK, "HP iPAQ hx2790");
@@ -304,7 +327,7 @@ static void test_synthetic(void)
 		en[2] = 0;
 		want_bytes("/panel:enable-gpios", en, sizeof(en));
 	}
-	compare(2);
+	compare_unit(2, blk);
 
 	synthetic(blk, BLK, "HP iPAQ hx2790b");
 	blk[0x1e] = 1;
@@ -314,7 +337,7 @@ static void test_synthetic(void)
 	want_u32(GRADE, 2);
 	want_str(SOCKET, "okay");
 	want_panel(0);
-	compare(3);
+	compare_unit(3, blk);
 	TCHECK(run("--apply --straps 84000000") == 0);
 	read_got(3);
 	TCHECK(fdt_getprop(got, fdt_path_offset(got, "/panel"), "enable-gpios", NULL) != NULL);
@@ -325,7 +348,7 @@ static void test_synthetic(void)
 	want_none();
 	want_u32(GRADE, 2);
 	want_str(SOCKET, "okay");
-	compare(3);
+	compare_unit(3, blk);
 
 	/* a tree with a sensor node */
 	for (i = 0; i < 2; i++) {
@@ -339,7 +362,7 @@ static void test_synthetic(void)
 		want_str(SOCKET, "okay");
 		want_str("/flash@8000000:status", "okay");
 		want_str("/soc/spi@41900000:status", i ? "okay" : "disabled");
-		compare(2);
+		compare_unit(2, blk);
 	}
 
 	/* a base tree with the wrong bank size gets the model's */
