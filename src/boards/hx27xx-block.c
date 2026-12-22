@@ -107,6 +107,8 @@ const char *hwc_decode(const uint8_t *b, size_t len, struct hwconfig *c)
 	c->standby = (int8_t)b[0x20];
 	c->serial_bad = copy_text(c->serial, b + 0x40, 16);
 	c->country = le32(b + 0x60);
+	if (len >= HWC_ASSET_REV + 5)
+		copy_text(c->asset_rev, b + HWC_ASSET_REV, 5);
 	c->asset_ram = len > HWC_ASSET_RAM ? b[HWC_ASSET_RAM] : -1;
 
 	if (copy_text(c->model, b + 0x50, 16) || pick_model(c))
@@ -245,6 +247,8 @@ int hwc_print(const uint8_t *b, size_t len, const struct hwconfig *c)
 	notes += unread(b, len);
 
 	printf("RAM\t\tnot in the block: %u MiB by model name\n", c->ram_mib);
+	/* The image sets it, so it says nothing about the unit. */
+	printf("asset +0x005e\tproduct revision of the installed image: \"%s\"\n", c->asset_rev);
 	if (c->asset_ram < 0) {
 		puts("asset +0x148c\tnot read");
 	} else {

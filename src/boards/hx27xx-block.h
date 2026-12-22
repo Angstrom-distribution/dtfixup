@@ -7,6 +7,7 @@
 /* The hw-config partition starts at flash 0x30000: the block, then the asset block. */
 #define HWC_FIELDS_END 0x64
 #define HWC_BLOCK_SIZE 0x10000
+#define HWC_ASSET_REV  0x1005e
 #define HWC_ASSET_RAM  0x1148c
 #define HWC_READ_SIZE  (HWC_ASSET_RAM + 1)
 
@@ -30,6 +31,7 @@ struct hwconfig {
 	int serial_bad;
 	char model[17];         /* +0x50..+0x5f, as stored */
 	uint32_t country;       /* +0x60, little-endian */
+	char asset_rev[6];      /* asset +0x005e, empty when not read */
 	int asset_ram;          /* asset +0x148c, -1 when not read */
 
 	char token[8];          /* lower-case model token, e.g. "hx2790b" */
