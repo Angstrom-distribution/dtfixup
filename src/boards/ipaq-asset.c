@@ -17,8 +17,8 @@ struct board {
 	/* Text that marks a record; version may be NULL. */
 	const char *version, *maker, *module;
 	/*
-	 * The later layout: module is the start of a model name, the maker is
-	 * elsewhere and only printed, and the record has the radio addresses.
+	 * The later layout: module is the start of a model name, the record
+	 * names no maker, and it has the radio addresses.
 	 */
 	int later;
 	const char *dtb, *compat;
@@ -30,7 +30,7 @@ struct board {
 struct asset {
 	char version[6];        /* +0x000 */
 	char serial[21];        /* +0x00a */
-	char maker[30];         /* +0x032, in the later layout +0x05a */
+	char maker[30];         /* +0x032, not in the later layout */
 	char module[16];        /* +0x098 */
 	char revision[6];       /* +0x0b6 */
 	char cpu[16];           /* +0x0c0 */
@@ -81,11 +81,10 @@ static const char *decode(const struct backend *be, void *state,
 	    (bd->later ? strncasecmp(a->module, bd->module, strlen(bd->module)) :
 			 strcasecmp(a->module, bd->module)))
 		return "no asset record of this board, the text at +0x098 differs";
-	if (bd->later)
-		text(a->maker, b, 0x05a, 29);
-	else if (text(a->version, b, 0x000, 5) || text(a->maker, b, 0x032, 28) ||
-		 strcmp(a->maker, bd->maker) ||
-		 (bd->version && strcmp(a->version, bd->version)))
+	if (!bd->later &&
+	    (text(a->version, b, 0x000, 5) || text(a->maker, b, 0x032, 28) ||
+	     strcmp(a->maker, bd->maker) ||
+	     (bd->version && strcmp(a->version, bd->version))))
 		return "no asset record of this board";
 
 	a->serial_bad = text(a->serial, b, 0x00a, 20);
@@ -148,7 +147,6 @@ static void print_later(const struct board *bd, const struct asset *a, const uin
 {
 	printf("+0x00a\tserial number: \"%s\"%s\n", a->serial,
 	       a->serial_bad ? " (not plain text)" : "");
-	printf("+0x05a\tmanufacturer: \"%s\"\n", a->maker);
 	printf("+0x098\tmodel name: \"%s\"\n", a->module);
 	printf("+0x0b6\tproduct revision: \"%s\"\n", a->revision);
 	print_text(b, 0x0ec, 19, "display manufacturer");

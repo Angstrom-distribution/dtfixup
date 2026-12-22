@@ -211,7 +211,6 @@ static void later(const char *model)
 {
 	memset(rec, 0, REC);
 	put_text(0x00a, "SYNTHETIC123");
-	put_text(0x05a, "Synthetic Maker");
 	put_text(0x098, model);
 	put_text(0x0b6, "Z9");
 	put_text(0x418, "A");

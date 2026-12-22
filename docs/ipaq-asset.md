@@ -71,7 +71,6 @@ The h2200 backend leaves the Bluetooth nodes alone. No h2200 without Bluetooth i
 | Offset | Field | Evidence | Device tree effect |
 |---|---|---|---|
 | +0x00a | serial number | library | root `serial-number` |
-| +0x05a | manufacturer | library | none |
 | +0x098 | model name | hw6515: kernel and boot loader. hx4700: inferred from the hw6515, its boot loader copies the field too | root `model` |
 | +0x0b6 | product revision | library | root `hp,product-revision` |
 | +0x0ec | display manufacturer | library | none |
