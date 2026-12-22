@@ -1,0 +1,8 @@
+option('tests', type : 'boolean', value : true,
+  description : 'Build the host tests; they need dtc and run the tool, so turn them off when cross-compiling')
+option('kernel_dir', type : 'string', value : '',
+  description : 'Kernel tree whose device trees the tests also run on; empty for none')
+option('systemd', type : 'feature', value : 'auto',
+  description : 'Install the systemd unit')
+option('systemdsystemunitdir', type : 'string', value : '',
+  description : 'Directory for the systemd unit; empty to ask pkg-config')
