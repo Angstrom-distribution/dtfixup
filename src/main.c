@@ -231,7 +231,8 @@ int main(int argc, char **argv)
 			goto out;
 		}
 		if (be->set_option(state, o.extra[i].name, o.extra[i].value)) {
-			rc = fail("bad value for %s", o.extra[i].name);
+			usage();
+			rc = fail("bad argument %s", o.extra[i].name);
 			goto out;
 		}
 	}

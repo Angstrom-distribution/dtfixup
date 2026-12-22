@@ -435,6 +435,11 @@ static void test_selection(void)
 	expect_refused("--apply --dt-dir /nonexistent");
 	TCHECK(strstr(out, "--backend"));
 
+	use("bad straps", blk);
+	running_compatible("hp,ipaq-hx2790b");
+	expect_refused("--apply --straps xyz");
+	TCHECK(strstr(out, "usage: dtfixup") && strstr(out, "bad argument --straps"));
+
 	use("offset", blk);
 	running_compatible("hp,ipaq-hx2790b");
 	sh("{ head -c 4096 /dev/zero; cat '%s/hw'; } > '%s/shifted'", tmp, tmp);
