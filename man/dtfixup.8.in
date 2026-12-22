@@ -104,6 +104,7 @@ Each is a single line.
 .B notes
 counts the values that are worth a look.
 .SH RUNNING AT BOOT
+Where the systemd unit was installed,
 .B dtfixup.service
 runs
 .B dtfixup \-\-apply
@@ -139,7 +140,7 @@ entry and
 holds further options, split at spaces.
 .TP
 .I @docdir@
-The example file and the field tables of the blocks.
+The example file for the unit and the field tables of the blocks.
 .SH EXAMPLES
 .nf
 dtfixup

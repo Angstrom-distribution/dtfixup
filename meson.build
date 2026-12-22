@@ -45,11 +45,11 @@ endif
 if unitdir != '' and not get_option('systemd').disabled()
   configure_file(input : 'data/dtfixup.service.in', output : 'dtfixup.service',
     configuration : paths, install_dir : unitdir)
+  # Not installed as the active file: its presence is what enables the unit.
+  install_data('data/dtfixup.conf.example', install_dir : paths.get('docdir'))
   summary('systemd unit', unitdir)
 endif
 
-# Not installed as the active file: its presence is what enables the unit.
-install_data('data/dtfixup.conf.example', install_dir : paths.get('docdir'))
 install_data('README.md', 'NEWS.md', install_dir : paths.get('docdir'))
 install_data('docs/adding-a-backend.md', 'docs/hx27xx.md', 'docs/ipaq-asset.md',
   install_dir : paths.get('docdir') / 'docs')

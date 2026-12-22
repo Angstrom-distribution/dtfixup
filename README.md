@@ -40,11 +40,16 @@ A kernel with an appended DTB and a kexecboot built with `--disable-bootcfg` ign
     cp /usr/share/doc/dtfixup/dtfixup.conf.example /etc/dtfixup.conf    # and set LABEL
     systemctl enable dtfixup.service
 
+These paths are for an installation with `--prefix=/usr`. With another prefix the unit reads `dtfixup.conf` below that prefix; the installed manual page shows the paths in use.
+
 The unit runs in a sandbox that can write below `/boot` only. The manual page says what a `--boot-dir` elsewhere needs. It has no capabilities, so the boot files have to belong to root.
 
 ## Build and test
 
-    meson setup build && meson compile -C build && meson test -C build
+    meson setup build --prefix=/usr
+    meson compile -C build
+    meson test -C build
+    meson install -C build
 
 libfdt comes from the system, or from the copy in `subprojects/libfdt` when there is none. The tests need `dtc`. They use small device trees and made-up blocks from `tests/`. Each case compares the whole installed tree with its base, so an extra change fails too.
 
@@ -52,7 +57,7 @@ libfdt comes from the system, or from the copy in `subprojects/libfdt` when ther
 |---|---|
 | `-Dtests=false` | build the program only, for example when cross-compiling |
 | `-Dkernel_dir=DIR` | also run the tests on the device trees of this kernel tree |
-| `-Dsystemd=disabled` | do not install the unit |
+| `-Dsystemd=disabled` | do not install the unit and its example configuration |
 | `-Dsystemdsystemunitdir=DIR` | where the unit goes; the default comes from systemd's pkg-config file |
 
 [docs/adding-a-backend.md](docs/adding-a-backend.md) explains how to support another board.
