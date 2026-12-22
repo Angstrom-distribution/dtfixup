@@ -4,12 +4,19 @@ Fits a device tree to the handheld it runs on. Units of one model can differ in 
 
 | Backend | Boards | Block | What it sets |
 |---|---|---|---|
-| `hx27xx` | HP iPAQ hx2750, hx2755, hx2790, hx2790b | hw-config, see [docs/hx27xx.md](docs/hx27xx.md) | model, serial number, RAM size, CPU grade and operating points, fitted parts, latch strobe, panel |
-| `h3900` | HP/Compaq iPAQ h39xx | asset record, see [docs/ipaq-asset.md](docs/ipaq-asset.md) | serial number, RAM size, Bluetooth, second flash bank |
-| `h3800` | Compaq iPAQ h38xx | asset record | serial number, RAM size, Bluetooth |
-| `h2200` | HP iPAQ h22xx | asset record | serial number |
+| `hx27xx` | HP iPAQ hx2750, hx2755, hx2790, hx2790b | hw-config, see [docs/hx27xx.md](docs/hx27xx.md) | model, product number, serial number, RAM size, CPU grade and operating points, fitted parts, latch strobe, panel |
+| `h3900` | HP/Compaq iPAQ h39xx | asset record, see [docs/ipaq-asset.md](docs/ipaq-asset.md) | serial number, module ID, revision, RAM size, Bluetooth, second flash bank |
+| `h3800` | Compaq iPAQ h38xx | asset record | serial number, module ID, revision, RAM size, Bluetooth |
+| `h2200` | HP iPAQ h22xx | asset record | serial number, module ID, revision |
+| `hx4700` | HP iPAQ hx4700 | asset record | model, serial number, revision, RAM size, Wi-Fi and Bluetooth address |
+| `hw6515` | HP iPAQ hw651x | asset record | model, serial number, revision, RAM size; Bluetooth address once the tree has a node for it |
+| `h5000` | HP iPAQ h51xx, h54xx, h55xx | asset partition, needs `--mtd`, see [docs/h5000.md](docs/h5000.md) | model, serial number, revision, RAM size |
 
-The program has not run on a device yet, and no device tree it edited has been booted. The pages of the backends list what else is unverified.
+[docs/identity.md](docs/identity.md) lists where each board keeps its model numbers and radio addresses, the properties they go into, and what the kernel would need to use them.
+
+The output shows the serial number and addresses of the unit. Remove them before you post it.
+
+No record of an hx4700, hw6515 or h5000 has been read from a unit; those backends rest on the vendor's code. The program has not run on a device yet, and no device tree it edited has been booted. The pages of the backends list what else is unverified.
 
 ## Use
 

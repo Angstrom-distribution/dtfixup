@@ -6,7 +6,8 @@ First release as a project of its own. The program was called `probe-hx27xx` bef
 
 - The program is now `dtfixup`, its result line starts with `DTFIXUP:` and names the backend.
 - Board families are backends. The running device tree selects one, `--backend` forces one.
-- New backends: h2200, h3800 and h3900, which read the iPAQ asset record.
+- New backends: h2200, h3800, h3900, hx4700 and hw6515, which read the iPAQ asset record, and h5000, which reads the asset partition of the h5xxx.
+- Model numbers go into the root node, and the radio addresses of the hx4700 into the Wi-Fi and Bluetooth nodes. `docs/identity.md` has the list.
 - The hx27xx backend reads the same fields, makes the same edits and refuses the same input as before.
 - `--dt-dir` replaces `--model-file`. `--offset` is new.
 - The systemd unit is `dtfixup.service`, runs in a sandbox and waits for the MTD devices. Its configuration file is `dtfixup.conf`.

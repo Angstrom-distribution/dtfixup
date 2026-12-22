@@ -45,9 +45,12 @@ so that the other entries stay as a way back.
 The board family:
 .BR hx27xx ,
 .BR h2200 ,
-.B h3800
+.BR h3800 ,
+.BR h3900 ,
+.BR h5000 ,
+.B hx4700
 or
-.BR h3900 .
+.BR hw6515 .
 The default is chosen by the root
 .B compatible
 property of the running device tree. The block and the device tree are checked in
@@ -91,6 +94,34 @@ The board strap word in hexadecimal, as the vendor loader samples it (GPLR1 bits
 .B \-\-allow\-gpio53\-strobe
 Accept a block that puts the latch strobe on GPIO53. If that is wrong, the panel
 and the card slots lose power.
+.SH IDENTITY PROPERTIES
+What a board stores of the following is added to the installed device tree.
+.TP
+.BR model ", " serial\-number
+Root node: model name and serial number.
+.TP
+.BR hp,product\-number ", " hp,product\-revision ", " hp,module\-id
+Root node: HP product number, product revision, and the name of the family where
+no model name is stored. The hx27xx also gets
+.BR hp,board\-id ,
+.B hp,product\-id
+and
+.BR hp,model\-id .
+.TP
+.B local\-mac\-address
+Wi-Fi node, most significant byte first.
+.TP
+.B local\-bd\-address
+Bluetooth node, least significant byte first.
+.PP
+An address that is blank or not unicast is not used, and a node that is missing
+is not created; both give a note. Only the hx4700 has addresses that go into its
+present device tree, and its drivers do not read them yet. The file
+.I identity.md
+in the documentation directory has the details for each board.
+.PP
+The output shows the serial number and the addresses of the unit, and so does
+the journal when the unit file runs the program.
 .SH EXIT STATUS
 0 on success and 1 on failure. The last line of the output is
 .PP
