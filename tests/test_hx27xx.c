@@ -443,11 +443,14 @@ static void test_selection(void)
 
 		snprintf(args, sizeof(args), "--offset 0x1000 --mtd '%s/shifted'", tmp);
 		TCHECK(run(args) == 0 && sentinel("OK "));
+		snprintf(args, sizeof(args), "--offset 04096 --mtd '%s/shifted'", tmp);
+		TCHECK(run(args) == 0 && sentinel("OK "));
 		snprintf(args, sizeof(args), "--offset 0 --mtd '%s/shifted'", tmp);
 		expect_refused(args);
 	}
 	expect_refused("--offset -1");
 	expect_refused("--offset 12x");
+	expect_refused("--offset 0x");
 }
 
 int main(int argc, char **argv)

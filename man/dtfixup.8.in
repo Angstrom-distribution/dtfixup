@@ -60,7 +60,7 @@ knows.
 .BI \-\-offset " BYTES"
 Where the block starts in the
 .B \-\-mtd
-file; 0x marks a hexadecimal number. The default is 0.
+file, in decimal or, after 0x, in hexadecimal. The default is 0.
 .TP
 .BI \-\-boot\-dir " DIR"
 The only directory that is written: the

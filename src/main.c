@@ -74,11 +74,13 @@ static const struct backend_option *find_option(const struct backend *be, const 
 
 static int parse_offset(const char *s, uint64_t *v)
 {
+	/* Not base 0, which takes a leading zero for octal. */
+	int base = !strncmp(s, "0x", 2) || !strncmp(s, "0X", 2) ? 16 : 10;
 	char *end;
 	unsigned long long n;
 
 	errno = 0;
-	n = strtoull(s, &end, 0);
+	n = strtoull(s, &end, base);
 	if (errno || end == s || *end || *s == '-' || n > INT64_MAX)
 		return -1;
 	*v = n;
