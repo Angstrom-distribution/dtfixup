@@ -21,9 +21,9 @@ No record of an hx4700, hw6515 or h5000 has been read from a unit; those backend
 ## Use
 
     dtfixup                                 # dry run: prints the fields and the edits
-    dtfixup --apply --label "Linux SD"      # writes <boot-dir>/<dtb> and <boot-dir>/boot.cfg
+    dtfixup --apply --label "Linux SD"      # writes <boot-dir>/dtfixup/<dtb> and <boot-dir>/boot.cfg
 
-The running device tree selects the backend; `--backend` forces one. The unmodified DTBs of the kernel build are expected in `/boot/dtb-src`; `--dtb-dir` names another place. `man dtfixup` describes all options.
+The running device tree selects the backend; `--backend` forces one. The unmodified DTBs are read from `/boot`, where the kernel package installs them; `--dtb-dir` names another place. The result goes to `/boot/dtfixup/`, so it never replaces its source and a kernel upgrade does not overwrite it. Run dtfixup again after an upgrade. `man dtfixup` describes all options.
 
 The last line of the output is `DTFIXUP: OK backend=... variant=... dtb=... mode=... dtb_changed=... cfg_stanzas_changed=... notes=...`, or `DTFIXUP: FAILURE <reason>` with exit status 1. `notes` counts the values worth a look.
 
@@ -36,7 +36,7 @@ The last line of the output is `DTFIXUP: OK backend=... variant=... dtb=... mode
 
 `boot.cfg` is read as kexecboot reads it: `LABEL` starts a stanza, the case of a key does not matter, white space around keys and values is dropped, a key without a value is ignored and the last `DTB` wins. This follows kexecboot commit 5a5e04be.
 
-That kexecboot reads only `/boot/boot.cfg` on each partition and takes the paths in it from the root of the partition, so dtfixup always writes `DTB=/boot/<dtb>`. It refuses a `--boot-dir` that is not named `boot` or is a mount point. When the boot partition itself is mounted at `/boot`, use `--boot-dir /boot/boot`.
+That kexecboot reads only `/boot/boot.cfg` on each partition and takes the paths in it from the root of the partition, so dtfixup always writes `DTB=/boot/dtfixup/<dtb>`. It refuses a `--boot-dir` that is not named `boot` or is a mount point. When the boot partition itself is mounted at `/boot`, use `--boot-dir /boot/boot`.
 
 A kernel with an appended DTB and a kexecboot built with `--disable-bootcfg` ignore the `DTB` line.
 

@@ -256,7 +256,7 @@ void read_got(int n)
 {
 	char p[400];
 
-	snprintf(p, sizeof(p), "%s/%s", boot, file_of(n));
+	snprintf(p, sizeof(p), "%s/dtfixup/%s", boot, file_of(n));
 	memset(got, 0, DTBMAX);
 	if (access(p, R_OK))
 		return;

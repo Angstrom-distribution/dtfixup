@@ -12,4 +12,5 @@ First release as a project of its own. The program was called `probe-hx27xx` bef
 - `--dt-dir` replaces `--model-file`. `--offset` is new.
 - The systemd unit is `dtfixup.service`, runs in a sandbox and waits for the MTD devices. Its configuration file is `dtfixup.conf`.
 - New manual page `dtfixup(8)`.
+- The unmodified DTB is read from `/boot` and the result is written to `/boot/dtfixup/`. `/boot/dtb-src` is no longer used.
 - The tests need no kernel tree and no flash dump.

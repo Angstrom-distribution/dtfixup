@@ -14,6 +14,8 @@
 /* Room for the properties the edits add. */
 #define DTB_SLACK 4096
 #define MAX_BACKEND_OPTS 16
+/* Below the boot directory: the result never replaces the DTB it is made from. */
+#define OUT_DIR "dtfixup"
 
 struct opts {
 	const char *backend, *mtd, *boot_dir, *dtb_dir, *dt_dir, *label;
@@ -50,8 +52,9 @@ static void usage(void)
 	     "  --backend NAME    board family; default: from the running device tree\n"
 	     "  --mtd FILE        block to read; default: the backend's MTD partition\n"
 	     "  --offset BYTES    where the block starts in the --mtd file; default 0\n"
-	     "  --boot-dir DIR    directory to write; default /boot\n"
-	     "  --dtb-dir DIR     unmodified DTBs, only read; default /boot/dtb-src\n"
+	     "  --boot-dir DIR    boot directory with boot.cfg; the DTB goes in its\n"
+	     "                    dtfixup directory; default /boot\n"
+	     "  --dtb-dir DIR     unmodified DTBs, only read; default /boot\n"
 	     "  --dt-dir DIR      running device tree; default /proc/device-tree\n"
 	     "  --version, --help");
 	for (i = 0; backends[i]; i++) {
@@ -193,9 +196,29 @@ static const char *check_boot_dir(const char *dir, const char *cfgpath)
 	return err;
 }
 
+/* The result must go to a real directory that is not the one it is made from. */
+static const char *check_out_dir(const char *out, const char *dtb_dir)
+{
+	char *a, *b;
+	const char *err = NULL;
+	struct stat s;
+
+	if (lstat(out, &s))
+		return errno == ENOENT ? NULL : strerror(errno);
+	if (!S_ISDIR(s.st_mode))
+		return "is not a directory";
+	a = realpath(out, NULL);
+	b = realpath(dtb_dir, NULL);
+	if (a && b && !strcmp(a, b))
+		err = "is also --dtb-dir, which is only read";
+	free(a);
+	free(b);
+	return err;
+}
+
 int main(int argc, char **argv)
 {
-	struct opts o = { .boot_dir = "/boot", .dtb_dir = "/boot/dtb-src",
+	struct opts o = { .boot_dir = "/boot", .dtb_dir = "/boot",
 			  .dt_dir = "/proc/device-tree" };
 	const struct backend *be;
 	struct unit u;
@@ -206,6 +229,7 @@ int main(int argc, char **argv)
 	void *state = NULL;
 	char *model, *dtb = NULL, *old = NULL, *cfg = NULL, *ncfg = NULL, *grown;
 	char src[4096], dst[4096], cfgpath[4096], path[4096], dtbval[512];
+	char outdir[4096];
 	size_t mlen, slen = 0, olen = 0, clen = 0, nlen = 0;
 	int i, need_dtb, need_cfg, notes, rc = 1;
 
@@ -252,7 +276,8 @@ int main(int argc, char **argv)
 	}
 
 	if (path_join(src, sizeof(src), o.dtb_dir, u.dtb) ||
-	    path_join(dst, sizeof(dst), o.boot_dir, u.dtb) ||
+	    path_join(outdir, sizeof(outdir), o.boot_dir, OUT_DIR) ||
+	    path_join(dst, sizeof(dst), outdir, u.dtb) ||
 	    path_join(cfgpath, sizeof(cfgpath), o.boot_dir, "boot.cfg")) {
 		rc = fail("path too long");
 		goto out;
@@ -262,7 +287,12 @@ int main(int argc, char **argv)
 		rc = fail("%s: %s", o.boot_dir, err);
 		goto out;
 	}
-	snprintf(dtbval, sizeof(dtbval), "/boot/%s", u.dtb);
+	err = check_out_dir(outdir, o.dtb_dir);
+	if (err) {
+		rc = fail("%s: %s", outdir, err);
+		goto out;
+	}
+	snprintf(dtbval, sizeof(dtbval), "/boot/" OUT_DIR "/%s", u.dtb);
 
 	dtb = slurp(src, 0, 0, &slen);
 	if (!dtb) {
@@ -319,6 +349,10 @@ int main(int argc, char **argv)
 	       dtbval, st.changed, st.no_kernel, st.selected);
 
 	if (o.apply) {
+		if (need_dtb && mkdir(outdir, 0755) && errno != EEXIST) {
+			rc = fail("cannot make %s: %s", outdir, strerror(errno));
+			goto out;
+		}
 		if (need_dtb && old && backup_file(dst, old, olen)) {
 			rc = fail("backup of %s failed: %s", dst, strerror(errno));
 			goto out;

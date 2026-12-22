@@ -66,9 +66,13 @@ Where the block starts in the
 file, in decimal or, after 0x, in hexadecimal. The default is 0.
 .TP
 .BI \-\-boot\-dir " DIR"
-The only directory that is written: the
+The
 .I boot
-directory of the partition that kexecboot reads. The default is
+directory of the partition that kexecboot reads.
+.B boot.cfg
+is changed in it and the device tree is written to its
+.I dtfixup
+directory; nothing else is written. The default is
 .IR /boot .
 When that partition is itself mounted at
 .IR /boot ,
@@ -77,7 +81,10 @@ use
 .TP
 .BI \-\-dtb\-dir " DIR"
 Unmodified device trees from the kernel build, only read. The default is
-.IR /boot/dtb\-src .
+.IR /boot ,
+where the kernel package installs them. It must not be the
+.I dtfixup
+directory that is written. Run dtfixup again after a kernel upgrade.
 .TP
 .BI \-\-dt\-dir " DIR"
 The running device tree. The default is
