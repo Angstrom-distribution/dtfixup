@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/dts-v1/;
+/include/ "hx27xx.dtsi"
+
+/ {
+	model = "HP iPAQ hx2790b";
+	compatible = "hp,ipaq-hx2790b", "marvell,pxa270";
+
+	cpus {
+		cpu@0 {
+			marvell,speed-grade = <3>;
+		};
+	};
+
+	flash@8000000 {
+		status = "okay";
+	};
+
+	backlight {
+		post-pwm-on-delay-ms = <145>;
+	};
+
+	panel {
+		enable-gpios = <&latch 12 0>;
+
+		panel-timing {
+			hfront-porch = <6>;
+			hback-porch = <21>;
+			hsync-len = <8>;
+			vfront-porch = <2>;
+			vback-porch = <2>;
+			vsync-len = <3>;
+		};
+	};
+};

@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/dts-v1/;
+/include/ "hx27xx.dtsi"
+
+/ {
+	model = "HP iPAQ hx2755";
+	compatible = "hp,ipaq-hx2755", "marvell,pxa270";
+
+	memory@a0000000 {
+		reg = <0xa0000000 0x08000000>;
+	};
+};

@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Test tree: only the nodes the hx27xx backend reads or edits. It does not boot.
+ */
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu@0 {
+			device_type = "cpu";
+			reg = <0>;
+			cpu-supply = <&vcore>;
+			operating-points-v2 = <&opp>;
+		};
+	};
+
+	opp: opp-table-hx27xx {
+		compatible = "operating-points-v2";
+
+		opp-208000000 {
+			opp-hz = /bits/ 64 <208000000>;
+			opp-microvolt = <1156200 1156200 1705000>;
+			opp-supported-hw = <0xf>;
+		};
+
+		opp-312000000 {
+			opp-hz = /bits/ 64 <312000000>;
+			opp-microvolt = <1261308 1261308 1705000>;
+			opp-supported-hw = <0xf>;
+		};
+
+		opp-416000000 {
+			opp-hz = /bits/ 64 <416000000>;
+			opp-microvolt = <1445247 1445247 1705000>;
+			opp-supported-hw = <0xf>;
+		};
+
+		opp-520000000 {
+			opp-hz = /bits/ 64 <520000000>;
+			opp-microvolt = <1445247 1445247 1705000>;
+			opp-supported-hw = <0xc>;
+		};
+
+		opp-624000000 {
+			opp-hz = /bits/ 64 <624000000>;
+			opp-microvolt = <1550355 1550355 1705000>;
+			opp-supported-hw = <0x8>;
+		};
+	};
+
+	memory@a0000000 {
+		device_type = "memory";
+		reg = <0xa0000000 0x04000000>;
+	};
+
+	flash@8000000 {
+		reg = <0x08000000 0x2000>;
+		status = "disabled";
+	};
+
+	backlight {
+		enable-gpios = <&latch 2 0>;
+		post-pwm-on-delay-ms = <95>;
+	};
+
+	panel {
+		compatible = "panel-dpi";
+
+		panel-timing {
+			hfront-porch = <18>;
+			hback-porch = <42>;
+			hsync-len = <20>;
+			vfront-porch = <4>;
+			vback-porch = <3>;
+			vsync-len = <4>;
+		};
+	};
+
+	pcmcia {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		socket@1 {
+			reg = <1>;
+		};
+	};
+
+	sound {
+		simple-audio-card,cpu {
+		};
+	};
+
+	spi {
+		compatible = "spi-gpio";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		cs-gpios = <&gpio 18 1>;
+
+		latch: gpio@0 {
+			reg = <0>;
+			gpio-controller;
+			#gpio-cells = <2>;
+		};
+	};
+
+	soc {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		gpio: gpio@40e00000 {
+			reg = <0x40e00000 0x10000>;
+			gpio-controller;
+			#gpio-cells = <2>;
+		};
+
+		pinctrl@40e00054 {
+			reg = <0x40e00054 0x20>;
+
+			latch-pins {
+				latch-out-pins {
+					groups = "P18", "P52", "P88";
+					function = "gpio_out";
+				};
+
+				latch-sense-pins {
+					groups = "P53";
+					function = "gpio_in";
+				};
+			};
+		};
+
+		i2c@40f00180 {
+			reg = <0x40f00180 0x24>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			regulator@14 {
+				reg = <0x14>;
+
+				regulators {
+					vcore: v3 {
+						regulator-min-microvolt = <900000>;
+						regulator-max-microvolt = <1705000>;
+					};
+				};
+			};
+		};
+
+		serial@40200000 {
+			reg = <0x40200000 0x30>;
+			status = "okay";
+		};
+
+		irda@40800000 {
+			reg = <0x40800000 0x1c>;
+			status = "okay";
+		};
+
+		spi@41900000 {
+			reg = <0x41900000 0x40>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+	};
+};

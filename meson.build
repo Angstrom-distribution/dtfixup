@@ -6,6 +6,7 @@ project('dtfixup', 'c',
   meson_version : '>= 1.1.0',
   default_options : ['c_std=c11', 'warning_level=3', 'werror=true', 'buildtype=release'])
 
+fs = import('fs')
 add_project_arguments('-D_POSIX_C_SOURCE=200809L', '-D_DEFAULT_SOURCE',
   '-D_FILE_OFFSET_BITS=64', language : 'c')
 
@@ -13,6 +14,7 @@ fdt_dep = dependency('libfdt', fallback : ['libfdt', 'libfdt_dep'])
 
 core = static_library('dtfixup-core',
   'src/backend.c', 'src/backends.c', 'src/bootcfg.c', 'src/dt.c', 'src/fileio.c',
+  'src/boards/hx27xx.c', 'src/boards/hx27xx-block.c',
   include_directories : 'src', dependencies : fdt_dep)
 core_dep = declare_dependency(link_with : core, include_directories : 'src',
   dependencies : fdt_dep)
@@ -20,6 +22,21 @@ core_dep = declare_dependency(link_with : core, include_directories : 'src',
 dtfixup = executable('dtfixup', 'src/main.c',
   c_args : '-DDTFIXUP_VERSION="@0@"'.format(meson.project_version()),
   dependencies : core_dep, install : true)
+
+# As meson does for its own sysconfdir: /etc when the prefix is /usr.
+etc = get_option('sysconfdir')
+if get_option('prefix') == '/usr' and not fs.is_absolute(etc)
+  etc = '/' + etc
+endif
+paths = configuration_data({
+  'bindir' : get_option('prefix') / get_option('bindir'),
+  'sysconfdir' : get_option('prefix') / etc,
+  'docdir' : get_option('prefix') / get_option('datadir') / 'doc/dtfixup',
+  'version' : meson.project_version(),
+})
+
+install_data('docs/hx27xx.md',
+  install_dir : paths.get('docdir') / 'docs')
 
 if get_option('tests')
   subdir('tests')

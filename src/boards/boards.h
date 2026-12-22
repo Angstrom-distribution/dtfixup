@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+#ifndef BOARDS_H
+#define BOARDS_H
+#include "backend.h"
+
+extern const struct backend backend_hx27xx;
+#endif
