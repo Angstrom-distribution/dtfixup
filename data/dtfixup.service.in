@@ -1,0 +1,52 @@
+[Unit]
+Description=Fit the installed device tree to this unit
+Documentation=man:dtfixup(8)
+# Inert until a manual run has been checked and the file names the boot.cfg
+# entry to change.
+ConditionPathExists=@sysconfdir@/dtfixup.conf
+RequiresMountsFor=/boot
+# MTD drivers can be modules that udev loads.
+After=local-fs.target systemd-modules-load.service systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=@sysconfdir@/dtfixup.conf
+# Waits for the MTD devices. A timeout is no error here: the tool reports a
+# missing partition itself.
+ExecStartPre=-udevadm settle --timeout=30
+ExecStart=@bindir@/dtfixup --apply --label ${LABEL} $OPTIONS
+
+# The tool writes in the boot directory only and reads MTD devices. /proc has to
+# stay complete for /proc/mtd and /proc/device-tree.
+ProtectSystem=strict
+ReadWritePaths=/boot
+DevicePolicy=closed
+DeviceAllow=char-mtd r
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+# udevadm talks to udevd over a local socket.
+RestrictAddressFamilies=AF_UNIX
+ProtectHome=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

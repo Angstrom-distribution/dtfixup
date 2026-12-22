@@ -35,6 +35,21 @@ paths = configuration_data({
   'version' : meson.project_version(),
 })
 
+unitdir = get_option('systemdsystemunitdir')
+if unitdir == ''
+  systemd = dependency('systemd', required : get_option('systemd'))
+  if systemd.found()
+    unitdir = systemd.get_variable(pkgconfig : 'systemdsystemunitdir')
+  endif
+endif
+if unitdir != '' and not get_option('systemd').disabled()
+  configure_file(input : 'data/dtfixup.service.in', output : 'dtfixup.service',
+    configuration : paths, install_dir : unitdir)
+  summary('systemd unit', unitdir)
+endif
+
+# Not installed as the active file: its presence is what enables the unit.
+install_data('data/dtfixup.conf.example', install_dir : paths.get('docdir'))
 install_data('docs/hx27xx.md', 'docs/ipaq-asset.md',
   install_dir : paths.get('docdir') / 'docs')
 
