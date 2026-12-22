@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Test tree: only what the hx4700 backend reads or edits. It does not boot. */
+/dts-v1/;
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	model = "HP iPAQ hx4700";
+	compatible = "hp,ipaq-hx4700", "marvell,pxa270";
+
+	memory@a0000000 {
+		device_type = "memory";
+		reg = <0xa0000000 0x04000000>;
+	};
+
+	wlan@15000000 {
+		compatible = "ti,acx100";
+		reg = <0x15000000 0x400>;
+	};
+
+	bluetooth {
+		compatible = "hp,ipaq-hx4700-bt";
+	};
+};

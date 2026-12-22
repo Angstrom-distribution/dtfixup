@@ -332,7 +332,8 @@ void patch_src(int n, const char *path, const char *prop, const void *v, int len
 		char parent[200];
 		const char *slash = strrchr(path, '/');
 
-		snprintf(parent, sizeof(parent), "%.*s", (int)(slash - path), path);
+		snprintf(parent, sizeof(parent), "%.*s",
+			 slash == path ? 1 : (int)(slash - path), path);
 		o = fdt_add_subnode(d, fdt_path_offset(d, parent), slash + 1);
 	}
 	if (r || o < 0 || (len < 0 ? fdt_delprop(d, o, prop) : fdt_setprop(d, o, prop, v, len)))

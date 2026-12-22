@@ -45,6 +45,7 @@ A flag other than 0 or 1 leaves its node alone and adds a note.
 - **Panel**, when +0x1e is not 1. The strap word decides it: bits 27:26 = 01 is the MQSR panel, anything else MQS. Without `--straps` the panel of the model's DTB stays. The tool does not sample the straps itself, because that takes the LCD data pins away from a running display.
 
 - **Product revision.** The text at partition offset 0x1005e, in the asset block at flash 0x40000, is `1.0` in every HP image and on the one unit read. The update sets it, so it is only printed.
+- **Wi-Fi and Bluetooth address.** Neither block has them, see [identity.md](identity.md).
 
 The panel choice sets six `/panel/panel-timing` values, `/panel` enable-gpios and `/backlight` post-pwm-on-delay-ms.
 

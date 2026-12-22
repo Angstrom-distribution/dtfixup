@@ -1,26 +1,36 @@
 // SPDX-License-Identifier: GPL-2.0-only
-/* iPAQ h2200, h3800 and h3900: the asset record, see docs/ipaq-asset.md. */
+/*
+ * iPAQ h2200, h3800, h3900, hx4700 and hw6515: the asset record, see
+ * docs/ipaq-asset.md.
+ */
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
 #include <libfdt.h>
 #include "boards.h"
+#include "common.h"
 
 #define ASSET_SIZE 0x13f0       /* what the vendor's readers fetch */
-#define MAX_BANKS 8
 
 struct board {
-	const char *version, *maker, *module;   /* text that marks a record; version may be NULL */
+	/* Text that marks a record; version may be NULL. */
+	const char *version, *maker, *module;
+	/*
+	 * The later layout: module is the start of a model name, the maker is
+	 * elsewhere and only printed, and the record has the radio addresses.
+	 */
+	int later;
 	const char *dtb, *compat;
 	/* Nodes the record decides about, NULL where it does not. */
 	const char *memory, *rfkill, *bt_uart, *second_bank;
+	const char *wifi;       /* compatible of the Wi-Fi node, NULL without Wi-Fi */
 };
 
 struct asset {
 	char version[6];        /* +0x000 */
 	char serial[21];        /* +0x00a */
-	char maker[29];         /* +0x032 */
+	char maker[30];         /* +0x032, in the later layout +0x05a */
 	char module[16];        /* +0x098 */
 	char revision[6];       /* +0x0b6 */
 	char cpu[16];           /* +0x0c0 */
@@ -29,6 +39,8 @@ struct asset {
 	uint16_t bt_flag;       /* +0x3d8, 'Y' or 'N' */
 	char bt_type[11];       /* +0x404 */
 	uint16_t rom_mib;       /* +0x5ea */
+	uint8_t wifi_addr[ADDR_LEN];    /* +0x460, most significant byte first */
+	uint8_t bt_addr[ADDR_LEN];      /* +0x49c, the same */
 	int serial_bad;
 };
 
@@ -65,10 +77,15 @@ static const char *decode(const struct backend *be, void *state,
 	if (len < ASSET_SIZE)
 		return "asset record is truncated";
 	/* The record has no checksum, so its fixed texts have to match. */
-	if (text(a->version, b, 0x000, 5) || text(a->maker, b, 0x032, 28) ||
-	    text(a->module, b, 0x098, 15) || strcmp(a->maker, bd->maker) ||
-	    strcasecmp(a->module, bd->module) ||
-	    (bd->version && strcmp(a->version, bd->version)))
+	if (text(a->module, b, 0x098, 15) ||
+	    (bd->later ? strncasecmp(a->module, bd->module, strlen(bd->module)) :
+			 strcasecmp(a->module, bd->module)))
+		return "no asset record of this board, the text at +0x098 differs";
+	if (bd->later)
+		text(a->maker, b, 0x05a, 29);
+	else if (text(a->version, b, 0x000, 5) || text(a->maker, b, 0x032, 28) ||
+		 strcmp(a->maker, bd->maker) ||
+		 (bd->version && strcmp(a->version, bd->version)))
 		return "no asset record of this board";
 
 	a->serial_bad = text(a->serial, b, 0x00a, 20);
@@ -80,8 +97,13 @@ static const char *decode(const struct backend *be, void *state,
 	if (text(a->bt_type, b, 0x404, 10))
 		strcpy(a->bt_type, "?");
 	a->rom_mib = le16(b + 0x5ea);
+	memcpy(a->wifi_addr, b + 0x460, ADDR_LEN);
+	memcpy(a->bt_addr, b + 0x49c, ADDR_LEN);
 
-	snprintf(u->variant, sizeof(u->variant), "%s", be->name);
+	if (bd->later)
+		snprintf(u->variant, sizeof(u->variant), "%s", a->module + strlen("hp iPAQ "));
+	else
+		snprintf(u->variant, sizeof(u->variant), "%s", be->name);
 	u->dtb = bd->dtb;
 	u->dtb_compat = bd->compat;
 	return NULL;
@@ -97,14 +119,65 @@ static int bluetooth(const struct asset *a)
 	return -1;
 }
 
+/* A field of n characters; one that fills it has no zero at the end. */
+static void print_text(const uint8_t *b, size_t off, size_t n, const char *name)
+{
+	size_t i;
+
+	printf("+0x%03zx\t%s: \"", off, name);
+	for (i = 0; i < n; i++) {
+		uint16_t c = le16(b + off + 2 * i);
+
+		if (!c)
+			break;
+		putchar(c < 0x7f && isprint(c) ? c : '.');
+	}
+	puts("\"");
+}
+
+static void print_addr(const uint8_t *a, size_t off, const char *name)
+{
+	char s[ADDR_TEXT];
+
+	board_addr_text(s, a);
+	printf("+0x%03zx\t%s: %s%s\n", off, name, s, board_addr_valid(a) ? "" : " (unusable)");
+}
+
+/* The fields the vendor library of the hx4700 and hw6515 reads. */
+static void print_later(const struct board *bd, const struct asset *a, const uint8_t *b)
+{
+	printf("+0x00a\tserial number: \"%s\"%s\n", a->serial,
+	       a->serial_bad ? " (not plain text)" : "");
+	printf("+0x05a\tmanufacturer: \"%s\"\n", a->maker);
+	printf("+0x098\tmodel name: \"%s\"\n", a->module);
+	printf("+0x0b6\tproduct revision: \"%s\"\n", a->revision);
+	print_text(b, 0x0ec, 19, "display manufacturer");
+	printf("+0x3d4\tcountry: 0x%x\n", a->country);
+	print_text(b, 0x418, 1, "display ID");
+	if (bd->wifi) {
+		print_text(b, 0x42c, 8, "Wi-Fi firmware version");
+		print_text(b, 0x43c, 10, "Wi-Fi manufacturer");
+		print_text(b, 0x450, 8, "Wi-Fi module release date");
+		print_addr(a->wifi_addr, 0x460, "Wi-Fi address");
+	}
+	print_text(b, 0x468, 8, "Bluetooth firmware version");
+	print_text(b, 0x478, 10, "Bluetooth stack manufacturer");
+	print_text(b, 0x48c, 8, "Bluetooth module release date");
+	print_addr(a->bt_addr, 0x49c, "Bluetooth address");
+	print_text(b, 0x500, 32, "no known meaning");
+}
+
 static int print(const struct backend *be, const void *state,
 		 const uint8_t *b, size_t len)
 {
 	const struct board *bd = be->data;
 	const struct asset *a = state;
 
-	(void)b;
 	(void)len;
+	if (bd->later) {
+		print_later(bd, a, b);
+		return a->serial_bad != 0;
+	}
 	printf("+0x000\tHM version: \"%s\"\n", a->version);
 	printf("+0x00a\tserial number: \"%s\"%s\n", a->serial,
 	       a->serial_bad ? " (not plain text)" : "");
@@ -123,81 +196,37 @@ static int print(const struct backend *be, const void *state,
 	return a->serial_bad != 0;
 }
 
-/* A node without a status property is enabled and stays as it is. */
-static void enable(struct dt *x, const char *path, int on)
-{
-	int o = dt_node(x, path);
-
-	if (o < 0)
-		return;
-	if (on && !fdt_getprop(x->fdt, o, "status", NULL))
-		printf("keep  %s enabled\n", path);
-	else
-		dt_set_str(x, path, "status", on ? "okay" : "disabled");
-}
-
-/*
- * The boot loaders of these boards pass the RAM size in ATAGs, which the kernel
- * merges into an appended tree only. A tree that kexecboot loads keeps the size
- * written in it, and that is a placeholder, so take the size in use now.
- */
-static void memory(struct dt *x, const char *path)
-{
-	fdt32_t reg[2 * MAX_BANKS];
-	uint32_t base[2];
-	char shown[32];
-	uint64_t total = 0;
-	int o = dt_node(x, path), len, i;
-
-	if (o < 0)
-		return;
-	if (dt_cells(x, o, "reg", base, 2) != 2) {
-		dt_fail(x, "%s reg is not a single bank", path);
-		return;
-	}
-	len = dt_running(x, path, "reg", reg, sizeof(reg));
-	if (len < 8 || len % 8 || fdt32_ld(reg) != base[0]) {
-		dt_fail(x, "the running device tree has no usable %s reg, "
-			"so the RAM size is unknown", path);
-		return;
-	}
-	for (i = 0; i < len / 8; i++) {
-		uint32_t size = fdt32_ld(reg + 2 * i + 1);
-
-		if (!size || size & 0xfffff) {
-			dt_fail(x, "%s of the running device tree has a bank of 0x%x bytes",
-				path, size);
-			return;
-		}
-		total += size;
-	}
-	snprintf(shown, sizeof(shown), "%u MiB, as running", (unsigned int)(total >> 20));
-	dt_set(x, path, "reg", reg, len, shown);
-}
-
 static void edit(const struct backend *be, const void *state, struct dt *x)
 {
 	const struct board *bd = be->data;
 	const struct asset *a = state;
 	int bt = bluetooth(a);
 
-	if (a->serial[0])
-		dt_set_str(x, "/", "serial-number", a->serial);
+	/* The older records name the family only, which the tree already does. */
+	if (bd->later)
+		board_model(x, a->module);
 	else
-		dt_note(x, "no usable serial number, serial-number left alone");
+		dt_set_str(x, "/", "hp,module-id", a->module);
+	if (a->revision[0])
+		dt_set_str(x, "/", "hp,product-revision", a->revision);
+	board_serial(x, a->serial);
 	if (bd->memory)
-		memory(x, bd->memory);
+		board_memory(x, bd->memory);
+	if (bd->wifi)
+		board_wifi_addr(x, bd->wifi, a->wifi_addr);
+	if (bd->later)
+		board_bt_addr(x, a->bt_addr);
 	if (bd->rfkill) {
 		if (bt < 0) {
 			dt_note(x, "the Bluetooth fields disagree, its nodes are left alone");
 		} else {
-			enable(x, bd->rfkill, bt);
-			enable(x, bd->bt_uart, bt);
+			board_enable(x, bd->rfkill, bt);
+			board_enable(x, bd->bt_uart, bt);
 		}
 	}
 	if (bd->second_bank) {
 		if (a->rom_mib == 32 || a->rom_mib == 48)
-			enable(x, bd->second_bank, a->rom_mib == 48);
+			board_enable(x, bd->second_bank, a->rom_mib == 48);
 		else
 			dt_note(x, "flash size %u MiB is unknown, %s left alone",
 				a->rom_mib, bd->second_bank);
@@ -234,9 +263,29 @@ static const struct board h3900 = {
 	.second_bank = "/flash@4000000",
 };
 
+static const struct board hx4700 = {
+	.module = "hp iPAQ hx47",
+	.later = 1,
+	.dtb = "pxa270-hp-ipaq-hx4700.dtb",
+	.compat = "hp,ipaq-hx4700",
+	.memory = "/memory@a0000000",
+	.wifi = "ti,acx100",
+};
+
+/* Also the hw6510; the vendor kernel compares the same 12 characters. */
+static const struct board hw6515 = {
+	.module = "hp iPAQ hw65",
+	.later = 1,
+	.dtb = "pxa270-hp-ipaq-hw6515.dtb",
+	.compat = "hp,ipaq-hw6515",
+	.memory = "/memory@a0000000",
+};
+
 static const char *const h2200_compat[] = { "hp,ipaq-h2200", NULL };
 static const char *const h3800_compat[] = { "hp,ipaq-h3800", NULL };
 static const char *const h3900_compat[] = { "hp,ipaq-h3900", NULL };
+static const char *const hx4700_compat[] = { "hp,ipaq-hx4700", NULL };
+static const char *const hw6515_compat[] = { "hp,ipaq-hw6515", NULL };
 
 /* The driver's own partition table and a device tree one use different names. */
 static const struct block_source h2200_sources[] = {
@@ -252,6 +301,10 @@ static const struct block_source h3800_sources[] = { { "asset", 0x30000 }, { NUL
 static const struct block_source h3900_sources[] = {
 	{ "4000000.flash", 0xff0000 }, { "asset", 0x30000 }, { NULL, 0 }
 };
+
+/* These partitions start with the record. */
+static const struct block_source hx4700_sources[] = { { "asset", 0 }, { NULL, 0 } };
+static const struct block_source hw6515_sources[] = { { "asset", 0 }, { NULL, 0 } };
 
 #define ASSET_BACKEND(board) \
 const struct backend backend_##board = { \
@@ -269,3 +322,5 @@ const struct backend backend_##board = { \
 ASSET_BACKEND(h2200);
 ASSET_BACKEND(h3800);
 ASSET_BACKEND(h3900);
+ASSET_BACKEND(hx4700);
+ASSET_BACKEND(hw6515);

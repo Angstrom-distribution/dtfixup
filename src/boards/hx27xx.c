@@ -6,6 +6,7 @@
 #include <string.h>
 #include <libfdt.h>
 #include "boards.h"
+#include "common.h"
 #include "hx27xx-block.h"
 
 #define CPU     "/cpus/cpu@0"
@@ -68,10 +69,7 @@ static void identity(struct dt *x, const struct hwconfig *c)
 		dt_note(x, "%s has no compatible of its own, keeping %s", c->token, c->dtb_compat);
 	}
 	ids(x, c);
-	if (c->serial[0])
-		dt_set_str(x, "/", "serial-number", c->serial);
-	else
-		dt_note(x, "no usable serial number, serial-number left alone");
+	board_serial(x, c->serial);
 	if (c->part[0])
 		dt_set_str(x, "/", "hp,product-number", c->part);
 }

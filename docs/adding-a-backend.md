@@ -18,7 +18,8 @@ Do not add a board on a guess. A wrong property can keep a unit from booting.
 3. `sources` lists the MTD names and offsets where the block can be, the most specific first. The first source with a block that `decode` accepts is used.
 4. `decode` rejects everything that is not certain to be a block of this board. It names the base DTB and the compatible that DTB must carry.
 5. `edit` uses the `dt_` helpers of `src/dt.h`. They print each decision, skip properties that are already right and stop after the first failure.
-6. Document the fields in `docs/`.
+6. `src/boards/common.h` has the edits that several boards share: model, serial number, RAM size in use, radio addresses. Pass an address with the most significant byte first; the helper checks it, finds the node and puts the bytes in the order of the binding.
+7. Document the fields in `docs/`, and the model numbers and addresses in `docs/identity.md`.
 
 ## Rules for edits
 
@@ -28,4 +29,4 @@ Do not add a board on a guess. A wrong property can keep a unit from booting.
 
 ## Tests
 
-Add a small tree to `tests/dts/` with only the nodes the backend touches, at the paths of the kernel's own tree, and a test program that uses `tests/harness.h`. `-Dkernel_dir` then runs the same program on the kernel's tree. Blocks in tests are made up. Never commit a dump or a serial number of a real unit.
+Add a small tree to `tests/dts/` with only the nodes the backend touches, at the paths of the kernel's own tree, and a test program that uses `tests/harness.h`. `-Dkernel_dir` then runs the same program on the kernel's tree. Blocks in tests are made up. Never commit a dump, a serial number or an address of a real unit; use locally administered addresses, which start with 02.

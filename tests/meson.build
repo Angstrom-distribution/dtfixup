@@ -4,7 +4,8 @@ boot_cfg = files('fixtures/boot.cfg')
 
 hx27xx = ['pxa270-hp-ipaq-hx2750', 'pxa270-hp-ipaq-hx2755',
           'pxa270-hp-ipaq-hx2790', 'pxa270-hp-ipaq-hx2790b']
-asset = ['pxa250-hp-ipaq-h2200', 'sa1110-hp-ipaq-h3800', 'pxa250-hp-ipaq-h3900']
+asset = ['pxa250-hp-ipaq-h2200', 'sa1110-hp-ipaq-h3800', 'pxa250-hp-ipaq-h3900',
+         'pxa270-hp-ipaq-hx4700', 'pxa270-hp-ipaq-hw6515']
 
 test('bootcfg', executable('test_bootcfg', 'test_bootcfg.c', dependencies : core_dep),
   args : [meson.current_source_dir() / 'fixtures'])
