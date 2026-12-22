@@ -5,8 +5,11 @@ Documentation=man:dtfixup(8)
 # entry to change.
 ConditionPathExists=@sysconfdir@/dtfixup.conf
 RequiresMountsFor=/boot
-# MTD drivers can be modules that udev loads.
-After=local-fs.target systemd-modules-load.service systemd-udev-trigger.service
+# DeviceAllow=char-mtd below matches nothing if the MTD core is a module that is
+# not loaded yet when the unit starts.
+Wants=modprobe@mtd.service
+# The flash drivers can be modules that udev loads.
+After=local-fs.target modprobe@mtd.service systemd-modules-load.service systemd-udev-trigger.service
 
 [Service]
 Type=oneshot
