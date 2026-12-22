@@ -4,5 +4,8 @@
 
 const struct backend *const backends[] = {
 	&backend_hx27xx,
+	&backend_h2200,
+	&backend_h3800,
+	&backend_h3900,
 	NULL
 };

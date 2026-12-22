@@ -14,7 +14,7 @@ fdt_dep = dependency('libfdt', fallback : ['libfdt', 'libfdt_dep'])
 
 core = static_library('dtfixup-core',
   'src/backend.c', 'src/backends.c', 'src/bootcfg.c', 'src/dt.c', 'src/fileio.c',
-  'src/boards/hx27xx.c', 'src/boards/hx27xx-block.c',
+  'src/boards/hx27xx.c', 'src/boards/hx27xx-block.c', 'src/boards/ipaq-asset.c',
   include_directories : 'src', dependencies : fdt_dep)
 core_dep = declare_dependency(link_with : core, include_directories : 'src',
   dependencies : fdt_dep)
@@ -35,7 +35,7 @@ paths = configuration_data({
   'version' : meson.project_version(),
 })
 
-install_data('docs/hx27xx.md',
+install_data('docs/hx27xx.md', 'docs/ipaq-asset.md',
   install_dir : paths.get('docdir') / 'docs')
 
 if get_option('tests')

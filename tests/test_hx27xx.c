@@ -427,6 +427,8 @@ static void test_selection(void)
 	use("another board is running", blk);
 	running_compatible("hp,ipaq-h2200");
 	expect_refused("--apply");
+	expect_refused("--apply --straps 84000000");
+	TCHECK(strstr(out, "backend h2200 has no option --straps"));
 	expect_refused("--apply --backend nope");
 
 	use("no running tree", blk);

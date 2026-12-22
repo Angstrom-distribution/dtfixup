@@ -4,4 +4,7 @@
 #include "backend.h"
 
 extern const struct backend backend_hx27xx;
+extern const struct backend backend_h2200;
+extern const struct backend backend_h3800;
+extern const struct backend backend_h3900;
 #endif

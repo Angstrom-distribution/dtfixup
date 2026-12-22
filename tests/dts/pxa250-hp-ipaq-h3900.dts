@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Test tree: only what the h3900 backend reads or edits. It does not boot. */
+/dts-v1/;
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	model = "HP iPAQ h3900";
+	compatible = "hp,ipaq-h3900", "marvell,pxa250";
+
+	memory@a0000000 {
+		device_type = "memory";
+		reg = <0xa0000000 0x04000000>;
+	};
+
+	flash@4000000 {
+		reg = <0x04000000 0x01000000>;
+	};
+
+	rfkill-bluetooth {
+		compatible = "rfkill-gpio";
+	};
+
+	soc {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		serial@40200000 {
+			reg = <0x40200000 0x30>;
+			status = "okay";
+		};
+	};
+};

@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Test tree: only what the h3800 backend reads or edits. It does not boot. */
+/dts-v1/;
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	model = "HP iPAQ h3800";
+	compatible = "hp,ipaq-h3800", "intel,sa1110";
+
+	memory@c0000000 {
+		device_type = "memory";
+		reg = <0xc0000000 0x04000000>;
+	};
+
+	rfkill-bluetooth {
+		compatible = "rfkill-gpio";
+	};
+
+	soc {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		memory-controller@a0000010 {
+			reg = <0xa0000010 0x20>;
+			#address-cells = <2>;
+			#size-cells = <1>;
+
+			companion-chip@5,1000000 {
+				reg = <5 0x01000000 0x2000>;
+
+				serial {
+					compatible = "htc,asic2-uart";
+				};
+			};
+		};
+	};
+};
