@@ -14,7 +14,7 @@ fdt_dep = dependency('libfdt', fallback : ['libfdt', 'libfdt_dep'])
 
 core = static_library('dtfixup-core',
   'src/backend.c', 'src/backends.c', 'src/bootcfg.c', 'src/dt.c', 'src/fileio.c',
-  'src/boards/common.c', 'src/boards/hx27xx.c',
+  'src/boards/common.c', 'src/boards/h5000.c', 'src/boards/hx27xx.c',
   'src/boards/hx27xx-block.c', 'src/boards/ipaq-asset.c',
   include_directories : 'src', dependencies : fdt_dep)
 core_dep = declare_dependency(link_with : core, include_directories : 'src',
@@ -52,7 +52,7 @@ if unitdir != '' and not get_option('systemd').disabled()
 endif
 
 install_data('README.md', 'NEWS.md', install_dir : paths.get('docdir'))
-install_data('docs/adding-a-backend.md', 'docs/hx27xx.md',
+install_data('docs/adding-a-backend.md', 'docs/h5000.md', 'docs/hx27xx.md',
   'docs/identity.md', 'docs/ipaq-asset.md',
   install_dir : paths.get('docdir') / 'docs')
 configure_file(input : 'man/dtfixup.8.in', output : 'dtfixup.8',

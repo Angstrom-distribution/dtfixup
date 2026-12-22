@@ -18,6 +18,8 @@ run_tests = {
     dependencies : core_dep), hx27xx],
   'ipaq-asset' : [executable('test_ipaq_asset', 'test_ipaq_asset.c', 'harness.c',
     dependencies : core_dep), asset],
+  'h5000' : [executable('test_h5000', 'test_h5000.c', 'harness.c',
+    dependencies : core_dep), ['pxa250-hp-ipaq-h5000']],
 }
 
 dtc_args = ['-q', '-I', 'dts', '-O', 'dtb', '-b', '0', '-o', '@OUTPUT@', '@INPUT@']

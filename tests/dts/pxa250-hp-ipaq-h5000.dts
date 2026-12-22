@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Test tree: only what the h5000 backend reads or edits. It does not boot. */
+/dts-v1/;
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	model = "HP iPAQ h5000";
+	compatible = "hp,ipaq-h5000", "marvell,pxa250";
+
+	memory@a0000000 {
+		device_type = "memory";
+		reg = <0xa0000000 0x08000000>;
+	};
+
+	bluetooth {
+		compatible = "hp,ipaq-h5000-bt";
+	};
+};

@@ -26,6 +26,7 @@ An address is written only if it is not all zeros or all ones and is a unicast a
 | hx27xx | `model`, product number, board, product and model ID | none found | none |
 | h2200 | module ID, product revision | none found | none |
 | h3800, h3900 | module ID, product revision | none found | none |
+| h5000 | `model`, product revision | none; the vendor asks the Wi-Fi driver | none |
 | hx4700 | `model`, product revision | Wi-Fi +0x460, Bluetooth +0x49c | both |
 | hw6515 | `model`, product revision | Bluetooth +0x49c | none, the tree has no node for the controller |
 
@@ -47,5 +48,6 @@ On both nodes of the hx4700 the present drivers ignore the property. These chang
 - **hx4700 Bluetooth.** The `hp,ipaq-hx4700-bt` node describes a power switch, and the controller is attached from user space. It has to become a `ti,brf6150` child of the BTUART. The `hci_ll` driver then takes an address from an nvmem cell named `bd-address`, but does not read `local-bd-address`; for that it has to set `HCI_QUIRK_USE_BDADDR_PROPERTY`, and the binding has to allow the property.
 - **hx4700 without dtfixup.** Both addresses are at fixed offsets with the most significant byte first, which is what nvmem cells named `mac-address` and `bd-address` hold. A `fixed-layout` in the `asset` partition would serve both drivers with no edit at boot. That partition should also be `read-only`; it is not today, and it holds the only copy.
 - **hw6515 Bluetooth.** The controller is on USB. It needs a node below the USB host controller, for example `bluetooth@1`. The vendor sets the address with a CSR persistent-store command, and `btusb` does not do that from a property.
+- **h5000.** The record is above the 32 MiB of flash that the device tree describes, see [h5000.md](h5000.md).
 
 The other boards need no change for this.
