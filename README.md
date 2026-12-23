@@ -29,7 +29,7 @@ A boot loader that has already chosen a device tree asks for a file instead:
 
 This writes the edited tree to the output file and touches nothing else. Without `--dtb` the input is the tree of the running kernel, `/sys/firmware/fdt`. Use the output only when the exit status is 0; otherwise the input is still the tree to boot.
 
-The running device tree selects the backend; `--backend` forces one. The unmodified DTBs are read from `/boot`, where the kernel package installs them; `--dtb-dir` names another place. The result goes to `/boot/dtfixup/`, so it never replaces its source and a kernel upgrade does not overwrite it. Run dtfixup again after an upgrade. `man dtfixup` describes all options.
+The running device tree selects the backend; `--backend` forces one. The unmodified DTBs are read from `/boot`, where the kernel package installs them, or from `/boot/dtb/<compatible>.dtb`; `--dtb-dir` names another place. The result goes to `/boot/dtfixup/`, so it never replaces its source and a kernel upgrade does not overwrite it. Run dtfixup again after an upgrade. `man dtfixup` describes all options.
 
 The last line of the output is `DTFIXUP: OK backend=... variant=... dtb=... mode=... dtb_changed=... cfg_stanzas_changed=... notes=...`, or `DTFIXUP: FAILURE <reason>` with exit status 1. `notes` counts the values worth a look.
 

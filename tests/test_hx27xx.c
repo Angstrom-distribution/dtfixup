@@ -162,6 +162,11 @@ static void test_run(void)
 	TCHECK(run("--apply --label 'Linux SD'") == 0 && strstr(out, "cfg_stanzas_changed=1"));
 	sh("grep -q '^DTB=/old.dtb$' '%s/boot.cfg'", boot);
 
+	use("synthetic hx2790b, tree named by compatible", full);
+	sh("mkdir '%s/dtb' && mv '%s/pxa270-hp-ipaq-hx2790b.dtb' '%s/dtb/hp,ipaq-hx2790b.dtb'",
+	   src, src, src);
+	TCHECK(run("--apply") == 0 && sentinel("OK "));
+
 	use("synthetic hx2790b, refusals", full);
 	TCHECK(run_as_is("--apply") == 1 && strstr(out, "needs --label"));
 	TCHECK(entries() == 1);

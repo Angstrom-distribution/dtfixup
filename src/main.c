@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <libfdt.h>
 #include "backend.h"
 #include "bootcfg.h"
@@ -335,6 +336,13 @@ int main(int argc, char **argv)
 			goto out;
 		}
 		snprintf(dtbval, sizeof(dtbval), "/boot/" OUT_DIR "/%s", u.dtb);
+		/* Images that pick a DTB at boot name them by compatible. */
+		if (access(src, F_OK) && errno == ENOENT) {
+			n = snprintf(path, sizeof(path), "%s/dtb/%s.dtb", o.dtb_dir,
+				     u.dtb_compat);
+			if (n > 0 && (size_t)n < sizeof(src) && !access(path, F_OK))
+				memcpy(src, path, (size_t)n + 1);
+		}
 	}
 
 	dtb = slurp(src, 0, 0, &slen);
