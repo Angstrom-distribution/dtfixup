@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 #include "bootcfg.h"
 
 /* kexecboot reads lines into a buffer of this size and splits longer ones. */

@@ -2,7 +2,6 @@
 /* iPAQ h51xx, h54xx, h55xx and relatives: the asset partition, see docs/h5000.md. */
 #include <stdio.h>
 #include <string.h>
-#include <strings.h>
 #include "boards.h"
 #include "common.h"
 

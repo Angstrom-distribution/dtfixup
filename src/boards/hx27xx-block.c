@@ -2,7 +2,6 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
-#include <strings.h>
 #include "hx27xx-block.h"
 
 /* Magic of the WM2003 SE Eboot settings, which that loader can write over the block. */

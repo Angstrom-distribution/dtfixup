@@ -131,15 +131,26 @@ int write_atomic(const char *path, const char *data, size_t n)
 	return 0;
 }
 
+static void backup_stamp(char *ts, size_t n)
+{
+	time_t t = time(NULL);
+#ifdef __KLIBC__
+	/* klibc has no calendar functions. */
+	snprintf(ts, n, "%lld", (long long)t);
+#else
+	struct tm tm;
+
+	gmtime_r(&t, &tm);
+	strftime(ts, n, "%Y%m%d-%H%M%S", &tm);
+#endif
+}
+
 int backup_file(const char *path, const char *data, size_t n)
 {
 	char ts[32], bak[4200];
-	time_t t = time(NULL);
-	struct tm tm;
 	int fd = -1;
 
-	gmtime_r(&t, &tm);
-	strftime(ts, sizeof(ts), "%Y%m%d-%H%M%S", &tm);
+	backup_stamp(ts, sizeof(ts));
 	for (int i = 0; i < 100; i++) {
 		if (i)
 			snprintf(bak, sizeof(bak), "%s.bak-%s.%d", path, ts, i);

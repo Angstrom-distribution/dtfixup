@@ -6,7 +6,6 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
-#include <strings.h>
 #include <libfdt.h>
 #include "boards.h"
 #include "common.h"

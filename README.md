@@ -67,6 +67,8 @@ libfdt comes from the system, or from the copy in `subprojects/libfdt` when ther
 | `-Dsystemd=disabled` | do not install the unit and its example configuration |
 | `-Dsystemdsystemunitdir=DIR` | where the unit goes; the default comes from systemd's pkg-config file |
 
+dtfixup also builds against klibc, for use in an initramfs. A klibc build names backups after the time in seconds.
+
 [docs/adding-a-backend.md](docs/adding-a-backend.md) explains how to support another board.
 
 ## License

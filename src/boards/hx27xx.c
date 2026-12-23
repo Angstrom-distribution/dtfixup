@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /* HP iPAQ hx27xx: the hw-config block, see docs/hx27xx.md. */
+#include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -279,6 +280,9 @@ static int parse_u32(const char *s, uint32_t *v)
 	char *end;
 	unsigned long long n;
 
+	/* klibc takes a bare "0x" for zero. */
+	if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X') && !isxdigit((unsigned char)s[2]))
+		return -1;
 	errno = 0;
 	n = strtoull(s, &end, 16);
 	if (errno || end == s || *end || *s == '-' || n > UINT32_MAX)

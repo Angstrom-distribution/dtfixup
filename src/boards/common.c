@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include <stdio.h>
 #include <string.h>
-#include <strings.h>
 #include <libfdt.h>
 #include "common.h"
 

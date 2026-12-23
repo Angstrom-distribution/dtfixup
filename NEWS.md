@@ -1,5 +1,9 @@
 # News
 
+## Unreleased
+
+- Builds against klibc.
+
 ## 0.3.0
 
 First release as a project of its own. The program was called `probe-hx27xx` before and served the hx27xx only.

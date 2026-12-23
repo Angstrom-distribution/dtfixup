@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
+#include <ctype.h>
 #include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -82,6 +83,9 @@ static int parse_offset(const char *s, uint64_t *v)
 	char *end;
 	unsigned long long n;
 
+	/* klibc takes a bare "0x" for zero. */
+	if (base == 16 && !isxdigit((unsigned char)s[2]))
+		return -1;
 	errno = 0;
 	n = strtoull(s, &end, base);
 	if (errno || end == s || *end || *s == '-' || n > INT64_MAX)
