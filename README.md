@@ -23,6 +23,12 @@ No record of an hx4700, hw6515 or h5000 has been read from a unit; those backend
     dtfixup                                 # dry run: prints the fields and the edits
     dtfixup --apply --label "Linux SD"      # writes <boot-dir>/dtfixup/<dtb> and <boot-dir>/boot.cfg
 
+A boot loader that has already chosen a device tree asks for a file instead:
+
+    dtfixup --dtb /mnt/boot/board.dtb --output /tmp/board.dtb
+
+This writes the edited tree to the output file and touches nothing else. Without `--dtb` the input is the tree of the running kernel, `/sys/firmware/fdt`. Use the output only when the exit status is 0; otherwise the input is still the tree to boot.
+
 The running device tree selects the backend; `--backend` forces one. The unmodified DTBs are read from `/boot`, where the kernel package installs them; `--dtb-dir` names another place. The result goes to `/boot/dtfixup/`, so it never replaces its source and a kernel upgrade does not overwrite it. Run dtfixup again after an upgrade. `man dtfixup` describes all options.
 
 The last line of the output is `DTFIXUP: OK backend=... variant=... dtb=... mode=... dtb_changed=... cfg_stanzas_changed=... notes=...`, or `DTFIXUP: FAILURE <reason>` with exit status 1. `notes` counts the values worth a look.

@@ -75,6 +75,42 @@ int main(int argc, char **argv)
 	want_bytes(MEM ":reg", reg, sizeof(reg));
 	compare(0);
 
+	record("hp iPAQ h5550", 0x80);
+	running_memory(0x08000000);
+	setup("output file", rec, REC);
+	{
+		const char *file = strrchr(base_dtb(0), '/');
+		char in[700], to[700], args[1500];
+
+		file = file ? file + 1 : base_dtb(0);
+		snprintf(in, sizeof(in), "%s/%s", src, file);
+		snprintf(to, sizeof(to), "%s/dtfixup/%s", boot, file);
+		sh("mkdir '%s/dtfixup'", boot);
+		snprintf(args, sizeof(args), "--dtb '%s' --output '%s'", in, to);
+		TCHECK(run_output(args) == 0 && sentinel("OK backend=h5000 variant=h5550 "));
+		TCHECK(strstr(out, "mode=output dtb_changed=1"));
+		want_common("hp iPAQ h5550");
+		compare(0);
+		sh("cmp '%s/boot.cfg' '%s'", boot, cfg_fixture);
+		sh("cmp '%s' '%s'", in, base_dtb(0));
+
+		/* A tree that was fixed up before comes out as it is. */
+		snprintf(args, sizeof(args), "--dtb '%s' --output '%s2'", to, to);
+		TCHECK(run_output(args) == 0 && strstr(out, "dtb_changed=0"));
+		sh("cmp '%s' '%s2'", to, to);
+
+		snprintf(args, sizeof(args), "--dtb '%s' --output '%s'", in, in);
+		TCHECK(run_output(args) == 1 && sentinel("FAILURE "));
+		sh("cmp '%s' '%s'", in, base_dtb(0));
+		snprintf(args, sizeof(args), "--dtb '%s'", in);
+		TCHECK(run_output(args) == 1 && sentinel("FAILURE "));
+		snprintf(args, sizeof(args), "--apply --label x --output '%s3'", to);
+		TCHECK(run_output(args) == 1 && sentinel("FAILURE "));
+		snprintf(args, sizeof(args), "--dtb '%s/hw' --output '%s3'", tmp, to);
+		TCHECK(run_output(args) == 1 && sentinel("FAILURE "));
+		sh("test ! -e '%s3'", to);
+	}
+
 	record("hp iPAQ h2200", 0x40);
 	setup("another board's name", rec, REC);
 	expect_refused("--apply");

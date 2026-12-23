@@ -42,6 +42,8 @@ void patch_src(int n, const char *path, const char *prop, const void *v, int len
 /* Arguments added to every run(), such as a forced backend. */
 extern const char *common_args;
 int run_as_is(const char *args);
+/* A run for --output, which takes neither --boot-dir nor --dtb-dir. */
+int run_output(const char *args);
 /* As run_as_is(), with a --label when --apply has none. */
 int run(const char *args);
 /* The result line must be the last line and the only one. */

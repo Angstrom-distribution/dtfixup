@@ -17,9 +17,12 @@
 #define MAX_BACKEND_OPTS 16
 /* Below the boot directory: the result never replaces the DTB it is made from. */
 #define OUT_DIR "dtfixup"
+/* The tree this kernel was started with: the input when --output has no --dtb. */
+#define RUNNING_FDT "/sys/firmware/fdt"
 
 struct opts {
 	const char *backend, *mtd, *boot_dir, *dtb_dir, *dt_dir, *label;
+	const char *dtb, *output;
 	uint64_t offset;
 	int apply;
 	struct { const char *name, *value; } extra[MAX_BACKEND_OPTS];
@@ -45,10 +48,13 @@ static void usage(void)
 	size_t i;
 
 	puts("usage: dtfixup [--apply --label LABEL] [options]\n"
+	     "       dtfixup --output FILE [--dtb FILE] [options]\n"
 	     "Reads the block that describes this unit from flash, installs the matching DTB\n"
 	     "in the boot directory with the block's values edited in, and points boot.cfg at\n"
 	     "it. Dry run unless --apply.\n\n"
 	     "  --apply           write the files\n"
+	     "  --output FILE     only write the edited DTB to FILE; no boot.cfg\n"
+	     "  --dtb FILE        input for --output; default " RUNNING_FDT "\n"
 	     "  --label LABEL     boot.cfg entry to change; needed with --apply\n"
 	     "  --backend NAME    board family; default: from the running device tree\n"
 	     "  --mtd FILE        block to read; default: the backend's MTD partition\n"
@@ -115,6 +121,8 @@ static int parse_args(int argc, char **argv, struct opts *o)
 		else if (v && !strcmp(a, "--dtb-dir")) o->dtb_dir = v;
 		else if (v && !strcmp(a, "--dt-dir")) o->dt_dir = v;
 		else if (v && !strcmp(a, "--label")) o->label = v;
+		else if (v && !strcmp(a, "--dtb")) o->dtb = v;
+		else if (v && !strcmp(a, "--output")) o->output = v;
 		else if (v && !strcmp(a, "--offset") && !parse_offset(v, &o->offset)) ;
 		else {
 			for (b = 0, bo = NULL; backends[b] && !bo; b++)
@@ -130,6 +138,14 @@ static int parse_args(int argc, char **argv, struct opts *o)
 			continue;
 		}
 		i++;
+	}
+	if (o->output && (o->apply || o->label || o->boot_dir || o->dtb_dir)) {
+		fail("--output takes no --apply, --label, --boot-dir or --dtb-dir");
+		return -1;
+	}
+	if (o->dtb && !o->output) {
+		fail("--dtb needs --output");
+		return -1;
 	}
 	/* Entries that are not named stay as a way back. */
 	if (o->apply && !o->label) {
@@ -200,6 +216,14 @@ static const char *check_boot_dir(const char *dir, const char *cfgpath)
 	return err;
 }
 
+static int same_file(const char *a, const char *b)
+{
+	struct stat x, y;
+
+	return !stat(a, &x) && !stat(b, &y) && x.st_dev == y.st_dev &&
+	       x.st_ino == y.st_ino;
+}
+
 /* The result must go to a real directory that is not the one it is made from. */
 static const char *check_out_dir(const char *out, const char *dtb_dir)
 {
@@ -222,8 +246,7 @@ static const char *check_out_dir(const char *out, const char *dtb_dir)
 
 int main(int argc, char **argv)
 {
-	struct opts o = { .boot_dir = "/boot", .dtb_dir = "/boot",
-			  .dt_dir = "/proc/device-tree" };
+	struct opts o = { .dt_dir = "/proc/device-tree" };
 	const struct backend *be;
 	struct unit u;
 	struct block blk = { 0 };
@@ -235,7 +258,7 @@ int main(int argc, char **argv)
 	char src[4096], dst[4096], cfgpath[4096], path[4096], dtbval[512];
 	char outdir[4096];
 	size_t mlen, slen = 0, olen = 0, clen = 0, nlen = 0;
-	int i, need_dtb, need_cfg, notes, rc = 1;
+	int i, n, need_dtb, need_cfg, notes, rc = 1;
 
 	if (argc == 2 && !strcmp(argv[1], "--help")) {
 		usage();
@@ -247,6 +270,10 @@ int main(int argc, char **argv)
 	}
 	if (parse_args(argc, argv, &o))
 		return 1;
+	if (!o.boot_dir)
+		o.boot_dir = "/boot";
+	if (!o.dtb_dir)
+		o.dtb_dir = "/boot";
 	be = pick_backend(&o);
 	if (!be)
 		return 1;
@@ -279,24 +306,36 @@ int main(int argc, char **argv)
 		free(model);
 	}
 
-	if (path_join(src, sizeof(src), o.dtb_dir, u.dtb) ||
-	    path_join(outdir, sizeof(outdir), o.boot_dir, OUT_DIR) ||
-	    path_join(dst, sizeof(dst), outdir, u.dtb) ||
-	    path_join(cfgpath, sizeof(cfgpath), o.boot_dir, "boot.cfg")) {
-		rc = fail("path too long");
-		goto out;
+	if (o.output) {
+		n = snprintf(src, sizeof(src), "%s", o.dtb ? o.dtb : RUNNING_FDT);
+		if (n < 0 || (size_t)n >= sizeof(src)) {
+			rc = fail("path too long");
+			goto out;
+		}
+		if (same_file(src, o.output)) {
+			rc = fail("%s is also the input, which is only read", o.output);
+			goto out;
+		}
+	} else {
+		if (path_join(src, sizeof(src), o.dtb_dir, u.dtb) ||
+		    path_join(outdir, sizeof(outdir), o.boot_dir, OUT_DIR) ||
+		    path_join(dst, sizeof(dst), outdir, u.dtb) ||
+		    path_join(cfgpath, sizeof(cfgpath), o.boot_dir, "boot.cfg")) {
+			rc = fail("path too long");
+			goto out;
+		}
+		err = check_boot_dir(o.boot_dir, cfgpath);
+		if (err) {
+			rc = fail("%s: %s", o.boot_dir, err);
+			goto out;
+		}
+		err = check_out_dir(outdir, o.dtb_dir);
+		if (err) {
+			rc = fail("%s: %s", outdir, err);
+			goto out;
+		}
+		snprintf(dtbval, sizeof(dtbval), "/boot/" OUT_DIR "/%s", u.dtb);
 	}
-	err = check_boot_dir(o.boot_dir, cfgpath);
-	if (err) {
-		rc = fail("%s: %s", o.boot_dir, err);
-		goto out;
-	}
-	err = check_out_dir(outdir, o.dtb_dir);
-	if (err) {
-		rc = fail("%s: %s", outdir, err);
-		goto out;
-	}
-	snprintf(dtbval, sizeof(dtbval), "/boot/" OUT_DIR "/%s", u.dtb);
 
 	dtb = slurp(src, 0, 0, &slen);
 	if (!dtb) {
@@ -323,6 +362,18 @@ int main(int argc, char **argv)
 	}
 	notes += x.notes;
 	slen = fdt_totalsize(dtb);
+
+	if (o.output) {
+		if (write_atomic(o.output, dtb, slen)) {
+			rc = fail("writing %s failed", o.output);
+			goto out;
+		}
+		printf("write %s, %d properties differ from the input\n", o.output, x.edits);
+		printf("DTFIXUP: OK backend=%s variant=%s dtb=%s mode=output dtb_changed=%d cfg_stanzas_changed=0 notes=%d\n",
+		       be->name, u.variant, u.dtb, x.edits > 0, notes);
+		rc = 0;
+		goto out;
+	}
 
 	old = slurp(dst, 0, 0, &olen);
 	if (!old && errno != ENOENT) {

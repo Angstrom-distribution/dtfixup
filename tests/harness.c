@@ -118,22 +118,38 @@ void running_compatible(const char *compat)
 	store(p, compat, strlen(compat) + 1);
 }
 
+static int capture(const char *c);
+
 int run_as_is(const char *args)
 {
 	char c[8192];
-	size_t n;
-	FILE *p;
-	int st;
 
 	snprintf(c, sizeof(c), "'%s' --mtd '%s/hw' --boot-dir '%s' --dtb-dir '%s' "
 		 "--dt-dir '%s' %s %s 2>&1", bin, tmp, boot, src, dt, common_args, args);
-	p = popen(c, "r");
+	return capture(c);
+}
+
+static int capture(const char *c)
+{
+	size_t n;
+	FILE *p = popen(c, "r");
+	int st;
+
 	if (!p)
 		exit(99);
 	n = fread(out, 1, 65535, p);
 	out[n] = '\0';
 	st = pclose(p);
 	return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+
+int run_output(const char *args)
+{
+	char c[8192];
+
+	snprintf(c, sizeof(c), "'%s' --mtd '%s/hw' --dt-dir '%s' %s %s 2>&1",
+		 bin, tmp, dt, common_args, args);
+	return capture(c);
 }
 
 int run(const char *args)

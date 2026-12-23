@@ -9,6 +9,12 @@ dtfixup \- fit the device tree to the handheld it runs on
 .B dtfixup \-\-apply \-\-label
 .I LABEL
 .RI [ options ]
+.br
+.B dtfixup \-\-output
+.I FILE
+.RB [ \-\-dtb
+.IR FILE ]
+.RI [ options ]
 .SH DESCRIPTION
 Units of one handheld model can differ in processor grade, memory or fitted
 parts, and the factory recorded the differences in a block in flash.
@@ -25,9 +31,10 @@ write. A file that changes is first copied to
 .IR name .bak- time .
 A second run changes nothing.
 .PP
-Only systems that boot through kexecboot with a
-.I boot.cfg
-are supported. A kernel with an appended device tree ignores the result.
+.B \-\-apply
+is for systems that boot through kexecboot with a
+.IR boot.cfg .
+A kernel with an appended device tree ignores the result.
 .SH OPTIONS
 .TP
 .B \-\-apply
@@ -40,6 +47,26 @@ The
 entry to change. Required with
 .BR \-\-apply ,
 so that the other entries stay as a way back.
+.TP
+.BI \-\-output " FILE"
+Write the edited device tree to
+.I FILE
+and nothing else:
+.I boot.cfg
+is not read and no backup is made. For a boot loader that has already chosen a
+tree. It cannot be combined with
+.BR \-\-apply ,
+.BR \-\-label ,
+.B \-\-boot\-dir
+or
+.BR \-\-dtb\-dir .
+Use the file only when the exit status is 0.
+.TP
+.BI \-\-dtb " FILE"
+The input for
+.BR \-\-output ,
+only read. The default is the tree of the running kernel,
+.IR /sys/firmware/fdt .
 .TP
 .BI \-\-backend " NAME"
 The board family:

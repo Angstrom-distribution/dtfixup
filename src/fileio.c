@@ -66,10 +66,9 @@ static int sync_dir_of(const char *path)
 
 	snprintf(dir, sizeof(dir), "%s", path);
 	slash = strrchr(dir, '/');
-	if (!slash)
-		return -1;
-	*slash = '\0';
-	fd = open(*dir ? dir : "/", O_RDONLY | O_DIRECTORY);
+	if (slash)
+		*slash = '\0';
+	fd = open(!slash ? "." : *dir ? dir : "/", O_RDONLY | O_DIRECTORY);
 	if (fd < 0)
 		return -1;
 	rc = fsync(fd);

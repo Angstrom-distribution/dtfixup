@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--output` writes the edited tree to a file and leaves `boot.cfg` alone; `--dtb` names its input, by default `/sys/firmware/fdt`. A boot loader can run it between choosing a tree and starting a kernel.
 - Builds against klibc.
 
 ## 0.3.0
