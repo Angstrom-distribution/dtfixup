@@ -19,4 +19,14 @@ struct bootcfg_stats {
 int bootcfg_set_dtb(const char *in, size_t len, const char *only_label,
 		    const char *dtb, char **out, size_t *outlen,
 		    struct bootcfg_stats *st);
+
+/*
+ * Keep the entry kexecboot starts by default (the highest PRIORITY with a
+ * KERNEL, the first of equals) and append a copy of it that loads dtb and
+ * sorts above it. *out is unchanged from the input when the default already
+ * loads dtb or its copy exists. st->selected is 0 when no entry has a KERNEL.
+ * Returns as bootcfg_set_dtb.
+ */
+int bootcfg_add_fitted(const char *in, size_t len, const char *dtb,
+		       char **out, size_t *outlen, struct bootcfg_stats *st);
 #endif

@@ -48,7 +48,7 @@ static void usage(void)
 	const struct backend_option *bo;
 	size_t i;
 
-	puts("usage: dtfixup [--apply --label LABEL] [options]\n"
+	puts("usage: dtfixup [--apply] [--label LABEL] [options]\n"
 	     "       dtfixup --output FILE [--dtb FILE] [options]\n"
 	     "Reads the block that describes this unit from flash, installs the matching DTB\n"
 	     "in the boot directory with the block's values edited in, and points boot.cfg at\n"
@@ -56,7 +56,8 @@ static void usage(void)
 	     "  --apply           write the files\n"
 	     "  --output FILE     only write the edited DTB to FILE; no boot.cfg\n"
 	     "  --dtb FILE        input for --output; default " RUNNING_FDT "\n"
-	     "  --label LABEL     boot.cfg entry to change; needed with --apply\n"
+	     "  --label LABEL     change this boot.cfg entry; default: add a fitted copy\n"
+	     "                    of the entry that boots by default\n"
 	     "  --backend NAME    board family; default: from the running device tree\n"
 	     "  --mtd FILE        block to read; default: the backend's MTD partition\n"
 	     "  --offset BYTES    where the block starts in the --mtd file; default 0\n"
@@ -148,11 +149,6 @@ static int parse_args(int argc, char **argv, struct opts *o)
 		fail("--dtb needs --output");
 		return -1;
 	}
-	/* Entries that are not named stay as a way back. */
-	if (o->apply && !o->label) {
-		fail("--apply needs --label, the boot.cfg entry to change");
-		return -1;
-	}
 	if (o->offset && !o->mtd) {
 		fail("--offset needs --mtd");
 		return -1;
@@ -217,6 +213,9 @@ static const char *check_boot_dir(const char *dir, const char *cfgpath)
 	return err;
 }
 
+/* A boot directory without boot.cfg: kexecboot starts its zImage. */
+static const char plain_cfg[] = "LABEL=Linux\nKERNEL=/boot/zImage\nPRIORITY=1\n";
+
 static int same_file(const char *a, const char *b)
 {
 	struct stat x, y;
@@ -259,7 +258,7 @@ int main(int argc, char **argv)
 	char src[4096], dst[4096], cfgpath[4096], path[4096], dtbval[512];
 	char outdir[4096];
 	size_t mlen, slen = 0, olen = 0, clen = 0, nlen = 0;
-	int i, n, need_dtb, need_cfg, notes, rc = 1;
+	int i, n, need_dtb, need_cfg, notes, new_cfg = 0, rc = 1;
 
 	if (argc == 2 && !strcmp(argv[1], "--help")) {
 		usage();
@@ -392,24 +391,47 @@ int main(int argc, char **argv)
 
 	cfg = slurp(cfgpath, 0, 0, &clen);
 	if (!cfg) {
-		rc = fail("cannot read %s: %s", cfgpath, strerror(errno));
-		goto out;
+		int err_no = errno;
+
+		if (err_no != ENOENT || o.label ||
+		    path_join(path, sizeof(path), o.boot_dir, "zImage") ||
+		    access(path, F_OK)) {
+			rc = fail("cannot read %s: %s", cfgpath, strerror(err_no));
+			goto out;
+		}
+		cfg = strdup(plain_cfg);
+		if (!cfg) {
+			rc = fail("out of memory");
+			goto out;
+		}
+		clen = strlen(cfg);
+		new_cfg = 1;
 	}
-	if (bootcfg_set_dtb(cfg, clen, o.label, dtbval, &ncfg, &nlen, &st)) {
+	if (o.label ? bootcfg_set_dtb(cfg, clen, o.label, dtbval, &ncfg, &nlen, &st)
+		    : bootcfg_add_fitted(cfg, clen, dtbval, &ncfg, &nlen, &st)) {
 		rc = fail("cannot edit boot.cfg in memory");
 		goto out;
 	}
-	if (st.selected == st.no_kernel) {
+	if (st.selected == st.no_kernel && o.label) {
 		rc = fail("no selected boot.cfg stanza has a KERNEL (%d stanzas)", st.stanzas);
+		goto out;
+	}
+	if (!st.selected) {
+		rc = fail("no boot.cfg stanza has a KERNEL (%d stanzas)", st.stanzas);
 		goto out;
 	}
 	need_cfg = st.changed > 0;
 
 	printf("%s %s, %d properties differ from the base\n",
 	       !need_dtb ? "unchanged" : o.apply ? "write" : "would write", dst, x.edits);
-	printf("%s %s: DTB=%s in %d stanzas, %d of %d skipped without a KERNEL\n",
-	       !need_cfg ? "unchanged" : o.apply ? "write" : "would write", cfgpath,
-	       dtbval, st.changed, st.no_kernel, st.selected);
+	if (o.label)
+		printf("%s %s: DTB=%s in %d stanzas, %d of %d skipped without a KERNEL\n",
+		       !need_cfg ? "unchanged" : o.apply ? "write" : "would write",
+		       cfgpath, dtbval, st.changed, st.no_kernel, st.selected);
+	else
+		printf("%s %s: %d fitted stanzas added with DTB=%s\n",
+		       !need_cfg ? "unchanged" : o.apply ? "write" : "would write",
+		       cfgpath, st.changed, dtbval);
 
 	if (o.apply) {
 		if (need_dtb && mkdir(outdir, 0755) && errno != EEXIST) {
@@ -424,7 +446,7 @@ int main(int argc, char **argv)
 			rc = fail("writing %s failed", dst);
 			goto out;
 		}
-		if (need_cfg && backup_file(cfgpath, cfg, clen)) {
+		if (need_cfg && !new_cfg && backup_file(cfgpath, cfg, clen)) {
 			rc = fail("backup of %s failed: %s", cfgpath, strerror(errno));
 			goto out;
 		}

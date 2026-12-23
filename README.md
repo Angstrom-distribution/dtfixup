@@ -21,7 +21,7 @@ No record of an hx4700, hw6515 or h5000 has been read from a unit; those backend
 ## Use
 
     dtfixup                                 # dry run: prints the fields and the edits
-    dtfixup --apply --label "Linux SD"      # writes <boot-dir>/dtfixup/<dtb> and <boot-dir>/boot.cfg
+    dtfixup --apply                         # writes <boot-dir>/dtfixup/<dtb> and <boot-dir>/boot.cfg
 
 A boot loader that has already chosen a device tree asks for a file instead:
 
@@ -35,7 +35,7 @@ The last line of the output is `DTFIXUP: OK backend=... variant=... dtb=... mode
 
 - All checks and edits are done in memory before the first write.
 - A file that changes is first copied to `<name>.bak-<UTC time>`. A second run changes nothing.
-- `--apply` changes only the entry named by `--label`, so the other entries stay as a way back.
+- `--apply` leaves the entry that boots by default as it is and adds a copy of it, named `<label> (fitted)`, with a higher `PRIORITY` and the new tree. The original stays as a way back. Without a `boot.cfg` it writes one for `/boot/zImage`. `--label` changes the named entry instead.
 - Flash is only read.
 
 ### boot.cfg
@@ -48,12 +48,9 @@ A kernel with an appended DTB and a kexecboot built with `--disable-bootcfg` ign
 
 ## At boot
 
-`dtfixup.service` runs `dtfixup --apply` once per boot, after the boot file system is mounted and udev has settled. It does nothing until `/etc/dtfixup.conf` exists. Check a dry run by hand, then:
+`dtfixup.service` runs `dtfixup --apply` once per boot, after the boot file system is mounted and udev has settled. It needs no configuration:
 
-    cp /usr/share/doc/dtfixup/dtfixup.conf.example /etc/dtfixup.conf    # and set LABEL
     systemctl enable dtfixup.service
-
-These paths are for an installation with `--prefix=/usr`. With another prefix the unit reads `dtfixup.conf` below that prefix; the installed manual page shows the paths in use.
 
 The unit runs in a sandbox that can write below `/boot` only. The manual page says what a `--boot-dir` elsewhere needs. It has no capabilities, so the boot files have to belong to root.
 

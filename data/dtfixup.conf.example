@@ -1,8 +1,0 @@
-# Copy to dtfixup.conf in the system configuration directory to enable
-# dtfixup.service. Check a dry run by hand first.
-
-# The boot.cfg entry to change. Keep another entry as a way back.
-LABEL=Linux SD
-
-# Further options of dtfixup(8), split at spaces.
-OPTIONS=

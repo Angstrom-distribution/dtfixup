@@ -69,6 +69,23 @@ int main(int argc, char **argv)
 	o = run("LABEL=a\nKERNEL=/k\nLABEL=\n#DTB=/c\nDTB=\n", NULL, &st);
 	CHECK(st.stanzas == 1 && !strcmp(o, "LABEL=a\nKERNEL=/k\nDTB=/x.dtb\nLABEL=\n#DTB=/c\nDTB=\n"));
 	free(o);
+	{
+		const char *two = "DEFAULT=x\nLABEL=old\nKERNEL=/o\nLABEL=new\nKERNEL=/n\n"
+				  "PRIORITY=5\nDTB=/a\nAPPEND=q";
+		char *p, *p2;
+		size_t len, len2;
+
+		CHECK(!bootcfg_add_fitted(two, strlen(two), "/x.dtb", &p, &len, &st));
+		CHECK(st.changed == 1 && !strncmp(p, two, strlen(two)));
+		CHECK(!strcmp(p + strlen(two), "\nLABEL=new (fitted)\nKERNEL=/n\nAPPEND=q\n"
+					       "DTB=/x.dtb\nPRIORITY=6\n"));
+		CHECK(!bootcfg_add_fitted(p, len, "/x.dtb", &p2, &len2, &st));
+		CHECK(st.changed == 0 && !strcmp(p, p2));
+		free(p); free(p2);
+		CHECK(!bootcfg_add_fitted("LABEL=a\nAPPEND=q\n", 17, "/x.dtb", &p, &len, &st));
+		CHECK(st.selected == 0 && st.changed == 0);
+		free(p);
+	}
 	o = run("", NULL, &st);
 	CHECK(st.stanzas == 0 && o[0] == 0);
 	free(o); free(in);

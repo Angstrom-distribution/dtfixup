@@ -6,8 +6,9 @@ dtfixup \- fit the device tree to the handheld it runs on
 .B dtfixup
 .RI [ options ]
 .br
-.B dtfixup \-\-apply \-\-label
-.I LABEL
+.B dtfixup \-\-apply
+.RB [ \-\-label
+.IR LABEL ]
 .RI [ options ]
 .br
 .B dtfixup \-\-output
@@ -20,9 +21,9 @@ Units of one handheld model can differ in processor grade, memory or fitted
 parts, and the factory recorded the differences in a block in flash.
 .B dtfixup
 reads that block, prints its fields, installs the matching device tree in the
-boot directory with the values of the block edited in, and points an entry of
+boot directory with the values of the block edited in, and has
 .I boot.cfg
-at it.
+load it.
 .PP
 Without
 .B \-\-apply
@@ -42,11 +43,20 @@ Write the device tree and
 .IR boot.cfg .
 .TP
 .BI \-\-label " LABEL"
-The
+Change the
 .I boot.cfg
-entry to change. Required with
-.BR \-\-apply ,
-so that the other entries stay as a way back.
+entry of this name. Without it the entry that boots by default, the one with the
+highest
+.B PRIORITY
+that has a
+.BR KERNEL ,
+is left as it is and a copy of it that loads the new tree is added above it,
+named with " (fitted)" at the end. The original stays as a way back. Where there
+is no
+.I boot.cfg
+but the boot directory has a
+.IR zImage ,
+one is written with these two entries.
 .TP
 .BI \-\-output " FILE"
 Write the edited device tree to
@@ -173,13 +183,10 @@ Where the systemd unit was installed,
 .B dtfixup.service
 runs
 .B dtfixup \-\-apply
-once per boot. It does nothing until
-.I @sysconfdir@/dtfixup.conf
-exists. The new device tree takes effect at the next boot. Check a dry run by
-hand, then copy the example file and set the label:
+once per boot, with no configuration. The new device tree takes effect at the
+next boot. Enable it with
 .PP
 .nf
-cp @docdir@/dtfixup.conf.example @sysconfdir@/dtfixup.conf
 systemctl enable dtfixup.service
 .fi
 .PP
@@ -195,20 +202,12 @@ and
 .BR ReadWritePaths= .
 .SH FILES
 .TP
-.I @sysconfdir@/dtfixup.conf
-Read by the unit, not by the program.
-.B LABEL
-names the
-.I boot.cfg
-entry and
-.B OPTIONS
-holds further options, split at spaces.
-.TP
 .I @docdir@
-The example file for the unit and the field tables of the blocks.
+The field tables of the blocks.
 .SH EXAMPLES
 .nf
 dtfixup
+dtfixup \-\-apply
 dtfixup \-\-apply \-\-label "Linux SD"
 dtfixup \-\-backend h3900 \-\-mtd /dev/mtd3 \-\-offset 0x30000
 .fi

@@ -1,9 +1,6 @@
 [Unit]
 Description=Fit the installed device tree to this unit
 Documentation=man:dtfixup(8)
-# Inert until a manual run has been checked and the file names the boot.cfg
-# entry to change.
-ConditionPathExists=@sysconfdir@/dtfixup.conf
 RequiresMountsFor=/boot
 # DeviceAllow=char-mtd below matches nothing if the MTD core is a module that is
 # not loaded yet when the unit starts.
@@ -14,11 +11,10 @@ After=local-fs.target modprobe@mtd.service systemd-modules-load.service systemd-
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-EnvironmentFile=@sysconfdir@/dtfixup.conf
 # Waits for the MTD devices. A timeout is no error here: the tool reports a
 # missing partition itself.
 ExecStartPre=-udevadm settle --timeout=30
-ExecStart=@bindir@/dtfixup --apply --label ${LABEL} $OPTIONS
+ExecStart=@bindir@/dtfixup --apply
 
 # The tool writes in the boot directory only and reads MTD devices. /proc has to
 # stay complete for /proc/mtd and /proc/device-tree.
