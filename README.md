@@ -16,7 +16,7 @@ Fits a device tree to the handheld it runs on. Units of one model can differ in 
 
 The output shows the serial number and addresses of the unit. Remove them before you post it.
 
-No record of an hx4700, hw6515 or h5000 has been read from a unit; those backends rest on the vendor's code. The program has not run on a device yet, and no device tree it edited has been booted. The pages of the backends list what else is unverified.
+No record of an hx4700 or h5000 has been read from a unit; those backends rest on the vendor's code. The program has not run on a device yet, and no device tree it edited has been booted. The pages of the backends list what else is unverified.
 
 ## Use
 

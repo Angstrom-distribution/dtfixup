@@ -306,6 +306,14 @@ static void test_hw6515(void)
 	want_str("/:model", "hp iPAQ hw6510");
 	want_bytes("/usb/bluetooth@1:local-bd-address", bt_lsb, 6);
 	compare(4);
+
+	/* a name that fills its field runs into the revision */
+	later("hp iPAQ hw6515c");
+	setup("hw6515, a 15 character model name", rec, REC);
+	TCHECK(run("--apply") == 0 && sentinel("OK backend=hw6515 variant=hw6515c "));
+	want_later();
+	want_str("/:model", "hp iPAQ hw6515c");
+	compare(4);
 }
 
 int main(int argc, char **argv)

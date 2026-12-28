@@ -66,6 +66,26 @@ static int text(char *dst, const uint8_t *b, size_t off, size_t n)
 	return -1;
 }
 
+/* As text(), for a field that may be full. dst holds n + 1 bytes. */
+static int field(char *dst, const uint8_t *b, size_t off, size_t n)
+{
+	size_t i;
+
+	for (i = 0; i < n; i++) {
+		uint16_t c = le16(b + off + 2 * i);
+
+		if (!c)
+			break;
+		if (c < 0x20 || c > 0x7e) {
+			dst[0] = '\0';
+			return -1;
+		}
+		dst[i] = (char)c;
+	}
+	dst[i] = '\0';
+	return 0;
+}
+
 static const char *decode(const struct backend *be, void *state,
 			  const uint8_t *b, size_t len, struct unit *u)
 {
@@ -76,7 +96,8 @@ static const char *decode(const struct backend *be, void *state,
 	if (len < ASSET_SIZE)
 		return "asset record is truncated";
 	/* The record has no checksum, so its fixed texts have to match. */
-	if (text(a->module, b, 0x098, 15) ||
+	/* A name of 15 characters fills the field and has no zero at the end. */
+	if (field(a->module, b, 0x098, 15) ||
 	    (bd->later ? strncasecmp(a->module, bd->module, strlen(bd->module)) :
 			 strcasecmp(a->module, bd->module)))
 		return "no asset record of this board, the text at +0x098 differs";

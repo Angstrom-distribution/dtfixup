@@ -86,4 +86,4 @@ The h2200 backend leaves the Bluetooth nodes alone. No h2200 without Bluetooth i
 
 The vendor's hw6515 library does not read the Wi-Fi fields, so the backend does not print them there. No field says which parts are fitted.
 
-Nobody has read this record from a unit. If a real one has another text at +0x098, the backend refuses it.
+The model name field holds 15 characters. A name of that length has no zero at the end, and the product revision follows it directly: an hw6515 unit reads `hp iPAQ hw6515c`, then `1.0` at +0x0b6. No hx4700 record has been read from a unit. If one has another text at +0x098, the backend refuses it.

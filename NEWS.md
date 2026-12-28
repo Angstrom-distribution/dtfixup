@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- hw6515: accepts a model name that fills its 15 character field, as `hp iPAQ hw6515c` does. Such a unit was refused.
 - `--output` writes the edited tree to a file and leaves `boot.cfg` alone; `--dtb` names its input, by default `/sys/firmware/fdt`. A boot loader can run it between choosing a tree and starting a kernel.
 - Builds against klibc.
 - `--apply` no longer needs `--label`: it adds a fitted copy of the default entry, and writes `boot.cfg` when there is none. `dtfixup.service` needs no configuration file; `dtfixup.conf` is gone.
